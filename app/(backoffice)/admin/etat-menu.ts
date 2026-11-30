@@ -6,3 +6,9 @@
  * serveur. L'ossature, qui lit ce cookie avant d'envoyer la page, la prend ici.
  */
 export const COOKIE_MENU = 'bo_menu';
+
+/**
+ * L'événement par lequel l'onglet Messages donne au menu les non-lus de la
+ * réception, dès qu'ils changent (un message lu, un dossier rechargé).
+ */
+export const EVENEMENT_NON_LUS = 'bo:non-lus-boite';

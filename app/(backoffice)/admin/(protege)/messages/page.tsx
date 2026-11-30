@@ -24,9 +24,9 @@ export default async function PageMessages() {
       <div>
         <h1 className="bo-titre">Messages</h1>
         <p className="bo-sous-titre">
-          Les demandes reçues par le formulaire du site, enregistrées ici avant d’être envoyées
-          par e-mail : une panne d’envoi n’en fait perdre aucune.
-          {administrateur && moi ? ` Et votre boîte ${moi}, la même que sur votre téléphone.` : ''}
+          {administrateur && moi
+            ? `Votre boîte ${moi}, la même que sur votre téléphone : tout ce que vous recevez, demandes du site comprises, et tout ce que vous envoyez.`
+            : 'Les demandes reçues par le formulaire du site, enregistrées ici avant d’être envoyées par e-mail : une panne d’envoi n’en fait perdre aucune.'}
         </p>
       </div>
 

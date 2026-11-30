@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ModaleParametres } from './ModaleParametres';
-import { COOKIE_MENU } from './etat-menu';
+import { COOKIE_MENU, EVENEMENT_NON_LUS } from './etat-menu';
+import { actionNonLusReception } from './(protege)/emails/actions';
 import {
   Cadenas,
   Enveloppe,
@@ -82,6 +83,34 @@ export function MenuBackOffice({
     document.cookie = `${COOKIE_MENU}=${suivant ? 'deplie' : 'replie'}; path=/; max-age=31536000; samesite=lax`;
   };
 
+  /*
+   * La pastille de l'onglet Messages compte les non-lus de la réception.
+   *
+   * L'onglet est devenu la boîte de Kevin (30 novembre 2026) : la pastille
+   * dit donc ce qui attend dans sa boîte, plus seulement les demandes du
+   * site. Le compte est demandé une fois la page affichée, puis tenu à jour
+   * par l'onglet Messages lui-même. Un éditeur, qui n'a pas la boîte, garde
+   * le compte des demandes ; la boîte injoignable aussi.
+   */
+  const administrateur = utilisateur.role === 'administrateur';
+  const [nonLusBoite, setNonLusBoite] = useState<number | null>(null);
+  useEffect(() => {
+    if (!administrateur) return;
+    let fini = false;
+    actionNonLusReception()
+      .then((n) => {
+        if (!fini && n !== null) setNonLusBoite(n);
+      })
+      .catch(() => {});
+    const suivre = (ev: Event) => setNonLusBoite((ev as CustomEvent<number>).detail);
+    window.addEventListener(EVENEMENT_NON_LUS, suivre);
+    return () => {
+      fini = true;
+      window.removeEventListener(EVENEMENT_NON_LUS, suivre);
+    };
+  }, [administrateur]);
+  const pastille = administrateur && nonLusBoite !== null ? nonLusBoite : nonLus;
+
   // Les paramètres ne sont pas une destination : ils s'ouvrent par-dessus.
   const [parametres, setParametres] = useState(false);
 
@@ -131,8 +160,8 @@ export function MenuBackOffice({
                   href={onglet.href}
                   aria-current={estCourant(chemin, onglet.href) ? 'page' : undefined}
                   title={
-                    onglet.nonLus && nonLus > 0
-                      ? `${onglet.libelle} — ${nonLus} non lu${nonLus > 1 ? 's' : ''}`
+                    onglet.nonLus && pastille > 0
+                      ? `${onglet.libelle} — ${pastille} non lu${pastille > 1 ? 's' : ''}`
                       : onglet.libelle
                   }
                 >
@@ -140,17 +169,17 @@ export function MenuBackOffice({
                     <onglet.Signe />
                     {/* Sur l'icône, pas après le libellé : le menu vit replié,
                         et l'icône est alors tout ce qui se voit. */}
-                    {onglet.nonLus && nonLus > 0 ? (
+                    {onglet.nonLus && pastille > 0 ? (
                       <span className="bo-pastille-menu" aria-hidden="true">
-                        {nonLus > 9 ? '9+' : nonLus}
+                        {pastille > 9 ? '9+' : pastille}
                       </span>
                     ) : null}
                   </span>
                   <span className="bo-libelle">
                     {onglet.libelle}
-                    {onglet.nonLus && nonLus > 0 ? (
+                    {onglet.nonLus && pastille > 0 ? (
                       <span className="visuellement-cache">
-                        {` — ${nonLus} non lu${nonLus > 1 ? 's' : ''}`}
+                        {` — ${pastille} non lu${pastille > 1 ? 's' : ''}`}
                       </span>
                     ) : null}
                   </span>

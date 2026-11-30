@@ -9,6 +9,7 @@ import {
   listerEmails,
   marquerLu,
   ouvrirBoite,
+  testerReception,
   supprimer,
   type Echec,
 } from '@/lib/boite-mail';
@@ -45,6 +46,23 @@ export async function actionOuvrirBoite() {
     return { ok: true as const, ...(await ouvrirBoite()) };
   } catch (erreur) {
     return echec(erreur);
+  }
+}
+
+/**
+ * Les non-lus de la réception, pour la pastille du menu.
+ *
+ * Demandés par le navigateur une fois la page affichée, jamais par
+ * l'ossature : celle-ci attendrait le serveur de courrier avant d'afficher
+ * quoi que ce soit, sur chaque écran du BackOffice. Une boîte injoignable
+ * rend `null` : pas de pastille plutôt qu'un chiffre faux.
+ */
+export async function actionNonLusReception(): Promise<number | null> {
+  await exigerAdministrateur();
+  try {
+    return (await testerReception()).nonLus;
+  } catch {
+    return null;
   }
 }
 
