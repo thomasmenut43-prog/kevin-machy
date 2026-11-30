@@ -1,11 +1,25 @@
-import { listerDossiers, listerMedias } from '@/lib/medias';
+import { listerDossiers, listerMedias, usagesParMedia } from '@/lib/medias';
 import { Mediatheque } from './Mediatheque';
 
 export const metadata = { title: 'Médiathèque' };
 export const dynamic = 'force-dynamic';
 
 export default async function PageMediatheque() {
-  const [medias, dossiers] = await Promise.all([listerMedias(500), listerDossiers()]);
+  const [medias, dossiers, index] = await Promise.all([
+    listerMedias(500),
+    listerDossiers(),
+    usagesParMedia(),
+  ]);
+
+  // Pour l'affichage : le nom de chaque page où l'image apparaît.
+  const usages = Object.fromEntries(
+    [...index].map(([id, liste]) => [
+      id,
+      liste.map((u) =>
+        u.partout ? 'tout le site (logo du menu)' : `${u.titre}${u.brouillon ? ' (brouillon)' : ''}`,
+      ),
+    ]),
+  );
 
   return (
     <>
@@ -17,7 +31,7 @@ export default async function PageMediatheque() {
         </p>
       </div>
 
-      <Mediatheque medias={medias} dossiers={dossiers} />
+      <Mediatheque medias={medias} dossiers={dossiers} usages={usages} />
     </>
   );
 }

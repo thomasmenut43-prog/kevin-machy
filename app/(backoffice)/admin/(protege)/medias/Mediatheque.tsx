@@ -29,7 +29,43 @@ const VIDE: EtatMedia = {};
 /** Combien de vignettes le serveur dessine avant qu'on en demande plus. */
 const PAR_FOURNEE = 48;
 
-export function Mediatheque({ medias, dossiers }: { medias: Media[]; dossiers: Dossier[] }) {
+/** La vue choisie, gardée dans ce navigateur d'une visite à l'autre. */
+const CLE_VUE = 'bo_mediatheque_vue';
+
+export function Mediatheque({
+  medias,
+  dossiers,
+  usages,
+}: {
+  medias: Media[];
+  dossiers: Dossier[];
+  /** Où sert chaque image : les pages, « (brouillon) » si elle n'y est qu'en préparation. */
+  usages: Record<number, string[]>;
+}) {
+  /*
+   * Grille ou liste. La grille montre les photos ; la liste montre ce qu'on
+   * en fait : le format et surtout les pages où chacune apparaît, pour savoir
+   * avant de supprimer (demandé par Thomas le 30 novembre 2026). Préférence
+   * d'affichage : rangée dans ce navigateur seulement.
+   */
+  const [vue, setVue] = useState<'grille' | 'liste'>('grille');
+  useEffect(() => {
+    try {
+      const gardee = localStorage.getItem(CLE_VUE);
+      if (gardee === 'grille' || gardee === 'liste') setVue(gardee);
+    } catch {
+      // Stockage indisponible (navigation privée) : la grille, par défaut.
+    }
+  }, []);
+  const choisirVue = (v: 'grille' | 'liste') => {
+    setVue(v);
+    try {
+      localStorage.setItem(CLE_VUE, v);
+    } catch {
+      // Sans stockage, le choix vaut pour cette visite.
+    }
+  };
+
   const [ouverte, setOuverte] = useState<Media | null>(null);
   // null : toutes les images. 0 : celles qui ne sont rangées nulle part.
   const [filtre, setFiltre] = useState<number | null>(null);
@@ -75,6 +111,16 @@ export function Mediatheque({ medias, dossiers }: { medias: Media[]; dossiers: D
       window.removeEventListener('scroll', fermer, true);
     };
   }, [menuImage]);
+
+  const ouvrirMenu = (ev: React.MouseEvent, media: Media) => {
+    ev.preventDefault();
+    // Posé sous le curseur, mais jamais hors de l'écran.
+    setMenuImage({
+      media,
+      x: Math.min(ev.clientX, window.innerWidth - 240),
+      y: Math.min(ev.clientY, window.innerHeight - 170),
+    });
+  };
 
   /** La photo choisie remplace celle de l'image, sous le même numéro (voir `remplacerMedia`). */
   const remplacer = (fichier: File) => {
@@ -249,9 +295,31 @@ export function Mediatheque({ medias, dossiers }: { medias: Media[]; dossiers: D
             {visibles.length} image{visibles.length > 1 ? 's' : ''}
           </span>
         </h2>
-        <button type="button" className="bo-bouton" onClick={() => setAjout(true)}>
-          Ajouter des images
-        </button>
+        <div className={m.outilsImages}>
+          <div className={m.vues} role="group" aria-label="Affichage des images">
+            <button
+              type="button"
+              aria-pressed={vue === 'grille'}
+              title="Afficher en grille"
+              onClick={() => choisirVue('grille')}
+            >
+              <IconeGrille />
+              <span>Grille</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={vue === 'liste'}
+              title="Afficher en liste"
+              onClick={() => choisirVue('liste')}
+            >
+              <IconeListe />
+              <span>Liste</span>
+            </button>
+          </div>
+          <button type="button" className="bo-bouton" onClick={() => setAjout(true)}>
+            Ajouter des images
+          </button>
+        </div>
       </div>
 
       {message ? (
@@ -273,6 +341,64 @@ export function Mediatheque({ medias, dossiers }: { medias: Media[]; dossiers: D
             ? 'La médiathèque est vide. Déposez vos premières images pour pouvoir les utiliser dans l’éditeur.'
             : 'Ce dossier est vide. Déplacez-y des images depuis leur fiche.'}
         </p>
+      ) : vue === 'liste' ? (
+        <ul className={m.liste}>
+          <li className={m.listeTete} aria-hidden="true">
+            <span />
+            <span>Image</span>
+            <span>Format</span>
+            <span>Utilisée sur</span>
+          </li>
+          {affichees.map((media) => {
+            const ou = usages[media.id] ?? [];
+            return (
+              <li
+                key={media.id}
+                data-choisie={choisies.has(media.id) ? '' : undefined}
+                draggable
+                onDragStart={() => {
+                  glisse.current = choisies.has(media.id) ? [...choisies] : [media.id];
+                }}
+                onDragEnd={() => {
+                  glisse.current = [];
+                }}
+                onContextMenu={(ev) => ouvrirMenu(ev, media)}
+              >
+                <label className={m.cocheLigne}>
+                  <input
+                    type="checkbox"
+                    checked={choisies.has(media.id)}
+                    onChange={() => basculer(media.id)}
+                  />
+                  <span className="visuellement-cache">Sélectionner cette image</span>
+                </label>
+                <button type="button" className={m.ligne} onClick={() => setOuverte(media)}>
+                  <span className={m.ligneImage}>
+                    {media.tailles.length ? (
+                      <img src={urlMedia(media.tailles[0].fichier)} alt="" loading="lazy" />
+                    ) : (
+                      <span className={m.enAttente} aria-hidden="true" />
+                    )}
+                    <span className={m.ligneTexte}>
+                      <span className={m.ligneAlt}>{media.alt}</span>
+                      {media.aRemplacer ? (
+                        <span className={m.ligneMarque}>
+                          {media.tailles.length ? 'à remplacer' : 'cadre vide, à remplacer'}
+                        </span>
+                      ) : null}
+                    </span>
+                  </span>
+                  <span className={m.ligneFormat}>
+                    {media.largeur && media.hauteur ? `${media.largeur} × ${media.hauteur}` : '—'}
+                  </span>
+                  <span className={m.ligneUsage} data-libre={ou.length ? undefined : ''}>
+                    {ou.length ? ou.join(', ') : 'Nulle part'}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       ) : (
         <ul className={m.grille}>
           {affichees.map((media) => (
@@ -288,15 +414,7 @@ export function Mediatheque({ medias, dossiers }: { medias: Media[]; dossiers: D
               onDragEnd={() => {
                 glisse.current = [];
               }}
-              onContextMenu={(ev) => {
-                ev.preventDefault();
-                // Posé sous le curseur, mais jamais hors de l'écran.
-                setMenuImage({
-                  media,
-                  x: Math.min(ev.clientX, window.innerWidth - 240),
-                  y: Math.min(ev.clientY, window.innerHeight - 170),
-                });
-              }}
+              onContextMenu={(ev) => ouvrirMenu(ev, media)}
             >
               <label className={m.coche}>
                 <input
@@ -498,7 +616,12 @@ export function Mediatheque({ medias, dossiers }: { medias: Media[]; dossiers: D
       />
 
       {ouverte ? (
-        <Fiche media={ouverte} dossiers={dossiers} onFermer={() => setOuverte(null)} />
+        <Fiche
+          media={ouverte}
+          dossiers={dossiers}
+          usages={usages[ouverte.id] ?? []}
+          onFermer={() => setOuverte(null)}
+        />
       ) : null}
     </>
   );
@@ -1142,10 +1265,12 @@ function FormulaireEnvoi({
 function Fiche({
   media,
   dossiers,
+  usages,
   onFermer,
 }: {
   media: Media;
   dossiers: Dossier[];
+  usages: string[];
   onFermer: () => void;
 }) {
   const [alt, setAlt] = useState(media.alt);
@@ -1244,6 +1369,10 @@ function Fiche({
                 <dt>Largeurs produites</dt>
                 <dd>{media.tailles.map((t) => t.largeur).join(', ') || 'aucune'}</dd>
               </div>
+              <div>
+                <dt>Utilisée sur</dt>
+                <dd>{usages.length ? usages.join(', ') : 'nulle part'}</dd>
+              </div>
             </dl>
 
             <div className={m.ficheBoutons}>
@@ -1276,5 +1405,49 @@ function Fiche({
         </div>
       </div>
     </div>
+  );
+}
+
+/** Grille : quatre carrés, du même trait que les icônes du menu. */
+function IconeGrille() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="3" width="7" height="7" rx="1.5" />
+      <rect x="14" y="3" width="7" height="7" rx="1.5" />
+      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+      <rect x="14" y="14" width="7" height="7" rx="1.5" />
+    </svg>
+  );
+}
+
+/** Liste : trois lignes, chacune avec sa puce. */
+function IconeListe() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M9 6h12M9 12h12M9 18h12" />
+      <circle cx="4" cy="6" r="1" />
+      <circle cx="4" cy="12" r="1" />
+      <circle cx="4" cy="18" r="1" />
+    </svg>
   );
 }

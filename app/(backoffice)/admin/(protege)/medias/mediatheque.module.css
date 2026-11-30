@@ -790,3 +790,193 @@
   color: var(--bo-texte-3);
   font-variant-numeric: tabular-nums;
 }
+
+/* ——————————————————————— Vue en liste ———————————————————————
+   Demandée par Thomas le 30 novembre 2026. La grille montre les photos ; la
+   liste montre ce qu'on en fait, et d'abord où chacune apparaît sur le site. */
+
+.outilsImages {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Le choix de la vue : deux boutons accolés, l'actif en relief. */
+.vues {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--bo-bord);
+  border-radius: var(--bo-rayon-s);
+  background: var(--bo-surface-2);
+}
+
+.vues button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--bo-texte-3);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: color var(--bo-vitesse), background-color var(--bo-vitesse);
+}
+
+.vues button:hover {
+  color: var(--bo-texte);
+}
+
+.vues button[aria-pressed='true'] {
+  background: var(--bo-surface);
+  color: var(--bo-texte);
+  box-shadow: var(--bo-ombre);
+}
+
+.liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--bo-bord);
+  border-radius: var(--bo-rayon);
+  background: var(--bo-surface);
+  overflow: hidden;
+}
+
+/* Une ligne : la case, puis un bouton qui ouvre la fiche et porte les trois
+   colonnes. Les colonnes de l'en-tête suivent la même grille. */
+.liste > li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  border-bottom: 1px solid var(--bo-filet);
+  transition: background-color var(--bo-vitesse);
+}
+
+.liste > li:last-child {
+  border-bottom: 0;
+}
+
+.liste > li:not(.listeTete):hover {
+  background: var(--bo-surface-2);
+}
+
+.liste > li[data-choisie] {
+  background: var(--bo-accent-doux);
+}
+
+.listeTete {
+  grid-template-columns: 40px minmax(0, 1fr) 130px minmax(160px, 0.6fr) !important;
+  padding: 8px 14px 8px 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bo-texte-3);
+  background: var(--bo-surface-2);
+}
+
+.cocheLigne {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  cursor: pointer;
+}
+
+.cocheLigne input {
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--bo-accent);
+}
+
+.ligne {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 130px minmax(160px, 0.6fr);
+  align-items: center;
+  gap: 0;
+  width: 100%;
+  padding: 8px 14px 8px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ligneImage {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ligneImage img,
+.ligneImage .enAttente {
+  flex: none;
+  width: 64px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 4px;
+  background: var(--bo-surface-2);
+  border: 1px solid var(--bo-filet);
+}
+
+.ligneTexte {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ligneAlt {
+  font-size: 0.875rem;
+  color: var(--bo-texte);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ligneMarque {
+  justify-self: start;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bo-accent);
+}
+
+.ligneFormat {
+  font-size: 0.8125rem;
+  color: var(--bo-texte-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.ligneUsage {
+  font-size: 0.8125rem;
+  color: var(--bo-texte-2);
+  line-height: 1.4;
+}
+
+/* Une image qui ne sert nulle part : la supprimer ne change rien au site. */
+.ligneUsage[data-libre] {
+  color: var(--bo-texte-3);
+  font-style: italic;
+}
+
+@media (max-width: 760px) {
+  .listeTete {
+    display: none !important;
+  }
+
+  .ligne {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .ligneFormat,
+  .ligneUsage {
+    padding-left: 76px;
+  }
+}
