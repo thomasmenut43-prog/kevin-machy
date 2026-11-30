@@ -62,9 +62,10 @@ const verifier = process.argv.includes('--verifier');
 const IDENTITE = {
   raisonSociale: 'Kevin Machy — Entrepreneur individuel',
   siret: '904 158 284 00029',
-  hebergeurNom: 'Cloudflare, Inc.',
-  hebergeurAdresse: '101 Townsend Street, San Francisco, CA 94107, États-Unis',
-  hebergeurSite: 'https://www.cloudflare.com',
+  // Hostinger depuis le 27 novembre 2026 (voir convertir-juridique.mjs).
+  hebergeurNom: 'Hostinger International Limited',
+  hebergeurAdresse: '61 Lordou Vironos str., 6023 Larnaca, Chypre',
+  hebergeurSite: 'https://www.hostinger.com/fr',
   mediateurNom: 'M. Dominique Coulon — 37 rue des Chênes, 25480 Miserey-Salines',
   mediateurSite: 'https://www.cc-mediateurconso-bfc.fr/',
 };

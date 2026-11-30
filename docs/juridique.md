@@ -47,7 +47,7 @@ Toutes les corrections sont dans `CORRECTIONS` et `PLAN`, en tête de
 | Point | Avant | Après |
 | --- | --- | --- |
 | Siège social | 13 place du Coudert, 43130 Solignac-sous-Roche | 7 avenue Charles Dupuy, 43000 Le Puy-en-Velay |
-| Hébergeur | IONOS | Cloudflare pour les pages, Hostinger pour les photos et la base |
+| Hébergeur | IONOS | Hostinger International Limited pour tout le site depuis le 27/11/2026 (Cloudflare n'est plus qu'un relais) |
 | Cookies | un bandeau de consentement et 108 cookies | aucun cookie, rubrique réécrite |
 | SIRET | gras coupé avant le dernier chiffre | `904 158 284 00029` |
 | Lien courriel | `mailto:contact@` sous un texte `kevin@` | `mailto:kevin@` |
@@ -100,9 +100,14 @@ n'est jamais remplacé** : le script comble les trous, il ne corrige pas ce qui 
 1. **Le médiateur de la consommation.** M. Dominique Coulon, relevé sur l'ancien
    site. Ces adhésions sont annuelles : vérifier qu'elle court toujours. La
    mention est obligatoire pour qui vend à des particuliers.
-2. **Les hébergeurs.** Cloudflare est vérifié dans ses propres conditions
-   d'utilisation, Hostinger dans son Impressum allemand — une mention
-   obligatoire, donc tenue à jour. À relire si l'un des deux change.
+2. **L'hébergeur.** Hostinger International Limited, la société avec qui le
+   client européen signe selon les conditions d'utilisation de Hostinger
+   (vérifié le 30/11/2026 ; l'Impressum allemand, cité auparavant, nomme
+   l'éditeur du site hostinger.de, pas le prestataire). Cloudflare, en relais,
+   est vérifié dans ses propres conditions d'utilisation. À relire si l'un des
+   deux change. Le nom et l'adresse se règlent dans Paramètres → Mon
+   entreprise ; le paragraphe « Hébergement » des mentions, dans l'éditeur de
+   site : les deux sont à tenir ensemble.
 3. **Les activités citées.** Les CGV couvrent le photobooth, le drone, la
    formation et la vente de tirages, que le site ne présente pas encore. C'est
    voulu : Kevin les vend toujours. Voir `SANS_EQUIVALENT` dans
