@@ -528,6 +528,29 @@
   object-fit: cover;
 }
 
+/* Une photo que le site montre entière se montre entière ici aussi. */
+.apercuEntier img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 240px;
+  object-fit: fill;
+  justify-self: start;
+}
+
+.format {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8125rem;
+  color: var(--bo-texte-2);
+}
+
+.format select {
+  width: auto;
+  min-width: 0;
+}
+
 .apercuImage figcaption {
   font-size: 0.75rem;
   color: var(--bo-texte-3);

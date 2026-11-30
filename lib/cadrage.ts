@@ -46,3 +46,40 @@ export function positionCss(valeur: unknown): string | undefined {
   if (!c || (c.x === CENTRE.x && c.y === CENTRE.y)) return undefined;
   return `${c.x}% ${c.y}%`;
 }
+
+/**
+ * Le format d'une image qui, sans lui, s'afficherait entière.
+ *
+ * Le point ne servait que là où le site coupe déjà la photo : le héros et le
+ * bandeau. Partout ailleurs — texte et image, cartes, étapes, galeries — la
+ * photo s'affiche à ses propres proportions, rien n'est coupé, et déplacer le
+ * point ne changeait rien. Kevin l'a signalé le 30 novembre 2026 : « ça marche
+ * pour les bandeaux mais pas les autres ».
+ *
+ * Ces emplacements proposent donc un format. « D'origine » garde la photo
+ * entière, comme avant ; un autre format la coupe à ses proportions, et le
+ * point choisit alors ce qui reste visible. Comme le point, le format
+ * appartient à l'emplacement et vit à côté du champ (`imageFormat`).
+ */
+export const FORMATS = {
+  carre: { libelle: 'Carré', ratio: 1 },
+  portrait: { libelle: 'Portrait (4 : 5)', ratio: 4 / 5 },
+  paysage: { libelle: 'Paysage (3 : 2)', ratio: 3 / 2 },
+  large: { libelle: 'Large (16 : 9)', ratio: 16 / 9 },
+} as const;
+
+export type Format = keyof typeof FORMATS;
+
+/** Le nom du réglage de format qui accompagne un champ image. */
+export const cleFormat = (champ: string) => `${champ}Format`;
+
+/** Un format connu, ou rien : « d'origine », la photo entière. */
+export function lireFormat(valeur: unknown): Format | null {
+  return typeof valeur === 'string' && Object.hasOwn(FORMATS, valeur) ? (valeur as Format) : null;
+}
+
+/** Les proportions à imposer à l'image, ou rien pour la laisser entière. */
+export function ratioFormat(valeur: unknown): number | undefined {
+  const f = lireFormat(valeur);
+  return f ? FORMATS[f].ratio : undefined;
+}

@@ -18,6 +18,7 @@ export const CHAMPS_NAVIGATION: Champ[] = [
   {
     type: 'image',
     nom: 'logoImage',
+    cadrage: 'aucun',
     libelle: 'Logo',
     aide: 'Laisser vide pour garder le logo du site. Une image claire, sur fond transparent.',
     siValeur: { champ: 'logoActif', vaut: true },

@@ -27,7 +27,18 @@ export type Champ =
   | (Commun & { type: 'texteRiche' })
   | (Commun & { type: 'choix'; options: Option[]; defaut?: string })
   | (Commun & { type: 'booleen'; defaut?: boolean })
-  | (Commun & { type: 'image' })
+  | (Commun & {
+      type: 'image';
+      /**
+       * Ce que l'emplacement fait de la photo (voir lib/cadrage.ts).
+       *
+       * - `impose` : il la coupe déjà (héros, bandeau) ; le point suffit.
+       * - `libre`, par défaut : il la montre entière, sauf si Kevin choisit un
+       *   format — alors seulement le point a un effet.
+       * - `aucun` : elle ne doit jamais être coupée (un logo).
+       */
+      cadrage?: 'impose' | 'libre' | 'aucun';
+    })
   // Une page du site, choisie dans la liste de celles qui existent. La valeur
   // enregistree est son chemin : renommer la page ne casse donc pas le lien.
   | (Commun & { type: 'page' })

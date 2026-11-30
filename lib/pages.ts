@@ -1,7 +1,7 @@
 import 'server-only';
 import { PAR_TYPE } from '@/cms/catalogue';
 import type { Champ } from '@/cms/schema';
-import { cleCadrage, lireCadrage } from './cadrage';
+import { cleCadrage, cleFormat, lireCadrage, lireFormat } from './cadrage';
 import { ecrire, ligne, requete, transaction, jsonDeLaBase } from './bdd';
 import { nouvelleCle, type Page, type Section } from './modeles';
 
@@ -400,6 +400,9 @@ function nettoyerChamps(champs: Champ[], valeurs: unknown): Record<string, unkno
           // d'elle, et disparaît quand on la retire. Voir lib/cadrage.ts.
           const cadrage = lireCadrage(entree[cleCadrage(champ.nom)]);
           if (cadrage) sortie[cleCadrage(champ.nom)] = cadrage;
+          // Le format aussi, là où l'emplacement montre la photo entière.
+          const format = lireFormat(entree[cleFormat(champ.nom)]);
+          if (format && (champ.cadrage ?? 'libre') === 'libre') sortie[cleFormat(champ.nom)] = format;
         }
         break;
       }

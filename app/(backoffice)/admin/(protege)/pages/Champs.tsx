@@ -9,7 +9,16 @@ import {
   OPTIONS_TAILLE,
 } from '@/cms/champs';
 import { COULEUR_LIBRE } from '@/lib/apparence';
-import { CENTRE, cleCadrage, lireCadrage, type Cadrage } from '@/lib/cadrage';
+import {
+  CENTRE,
+  cleCadrage,
+  cleFormat,
+  FORMATS,
+  lireCadrage,
+  lireFormat,
+  type Cadrage,
+  type Format,
+} from '@/lib/cadrage';
 import { urlMedia, type Dossier, type Media } from '@/lib/modeles';
 import { Descendre, Fermer, Monter, Poubelle } from './Icones';
 import { EditeurTexteRiche } from './TexteRicheEditeur';
@@ -260,16 +269,21 @@ function UnChamp({
 
     case 'image': {
       const cle = cleCadrage(champ.nom);
+      const cleF = cleFormat(champ.nom);
       return (
         <div className="bo-champ">
           {etiquette}
           <ChoixImage
             valeur={valeur}
             cadrage={valeurs[cle]}
+            format={valeurs[cleF]}
+            mode={champ.cadrage ?? 'libre'}
             medias={medias}
             // Une autre image, un autre sujet : l'ancien point n'a plus de sens.
+            // Le format, lui, tient à l'emplacement : il reste.
             onChange={(id) => onPatch({ [champ.nom]: id, [cle]: undefined })}
             onCadrage={(c) => onPatch({ [cle]: c })}
+            onFormat={(f) => onPatch({ [cleF]: f })}
           />
           {aide}
         </div>
@@ -391,18 +405,31 @@ function Liste({
 function ChoixImage({
   valeur,
   cadrage,
+  format,
+  mode,
   medias,
   onChange,
   onCadrage,
+  onFormat,
 }: {
   valeur: any;
   cadrage: unknown;
+  format: unknown;
+  /** Ce que l'emplacement fait de la photo. Voir `cadrage` dans cms/schema.ts. */
+  mode: 'impose' | 'libre' | 'aucun';
   medias: Media[];
   onChange: (v: unknown) => void;
   onCadrage: (c: Cadrage | undefined) => void;
+  onFormat: (f: Format | undefined) => void;
 }) {
   const [ouvert, setOuvert] = useState(false);
+  const idFormat = useId();
   const choisi = medias.find((x) => x.id === valeur);
+  const formatChoisi = lireFormat(format);
+  // Le point n'a d'effet que là où le site coupe la photo : un emplacement qui
+  // la coupe toujours, ou un format choisi. Le proposer ailleurs faisait
+  // croire à un réglage qui ne marchait pas (signalé le 30 novembre 2026).
+  const coupee = mode === 'impose' || (mode === 'libre' && formatChoisi !== null);
 
   if (!medias.length) {
     return (
@@ -415,7 +442,37 @@ function ChoixImage({
 
   return (
     <div className={e.choixImage}>
-      {choisi ? <ChoixCadrage media={choisi} cadrage={cadrage} onCadrage={onCadrage} /> : null}
+      {choisi && mode === 'libre' ? (
+        <div className={e.format}>
+          <label htmlFor={idFormat}>Format</label>
+          <select
+            id={idFormat}
+            value={formatChoisi ?? ''}
+            onChange={(ev) => onFormat(lireFormat(ev.target.value) ?? undefined)}
+          >
+            <option value="">D’origine, photo entière</option>
+            {(Object.keys(FORMATS) as Format[]).map((cle) => (
+              <option key={cle} value={cle}>
+                {FORMATS[cle].libelle}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
+
+      {choisi && coupee ? (
+        <ChoixCadrage media={choisi} cadrage={cadrage} onCadrage={onCadrage} />
+      ) : choisi ? (
+        <figure className={`${e.apercuImage} ${e.apercuEntier}`}>
+          <img src={urlMedia(choisi.tailles[0]?.fichier ?? choisi.fichier)} alt="" />
+          {mode === 'libre' ? (
+            <figcaption>
+              La photo s’affiche entière sur le site : rien n’est coupé. Pour la recadrer,
+              choisissez un format, puis cliquez sur ce qui doit rester visible.
+            </figcaption>
+          ) : null}
+        </figure>
+      ) : null}
 
       <div className={e.choixBoutons}>
         <button type="button" className="bo-bouton bo-bouton-discret" onClick={() => setOuvert(true)}>
