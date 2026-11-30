@@ -15,7 +15,9 @@ export default async function PageMessages() {
   ]);
   const nonLus = messages.filter((m) => !m.lu).length;
   const administrateur = utilisateur?.role === 'administrateur';
-  const moi = reglages.identifiant || reglages.expediteurEmail;
+  // L'identifiant de la boîte ne part vers le navigateur que pour un
+  // administrateur : un éditeur ne voit pas la boîte, il n'a pas à le connaître.
+  const moi = administrateur ? reglages.identifiant || reglages.expediteurEmail : '';
 
   return (
     <>
