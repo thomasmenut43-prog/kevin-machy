@@ -67,11 +67,17 @@ export const texte = (o?: { nom?: string; libelle?: string }): Champ => ({
 });
 
 /** Une image de la médiathèque. Son texte alternatif est obligatoire là-bas. */
-export const image = (o?: { nom?: string; libelle?: string; requis?: boolean }): Champ => ({
+export const image = (o?: {
+  nom?: string;
+  libelle?: string;
+  requis?: boolean;
+  cadrage?: 'impose' | 'libre' | 'aucun';
+}): Champ => ({
   type: 'image',
   nom: o?.nom ?? 'image',
   libelle: o?.libelle ?? 'Image',
   requis: o?.requis,
+  cadrage: o?.cadrage,
 });
 
 /** Jusqu'à deux boutons. Au-delà, le visiteur ne choisit plus, il hésite. */

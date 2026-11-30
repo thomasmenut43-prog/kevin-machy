@@ -9,7 +9,7 @@ import { BarreIris } from '@/components/BarreIris';
 import { styleApparence, styleSection, type Apparence, type ReglagesSection } from '@/lib/apparence';
 import type { Entreprise, Media, Section } from '@/lib/modeles';
 import { Boutons } from './Boutons';
-import { cleCadrage, positionCss } from '@/lib/cadrage';
+import { cleCadrage, cleFormat, positionCss, ratioFormat } from '@/lib/cadrage';
 import { Image, ImagePleinEcran, type MediaPlace } from './Image';
 import { TexteRiche } from './TexteRiche';
 import s from './RenduSections.module.css';
@@ -126,7 +126,10 @@ function Contenu({ section, ctx }: { section: Section; ctx: Contexte }) {
     const media = id ? (ctx.medias.get(id) ?? null) : null;
     if (!media) return null;
     const position = positionCss(source?.[cleCadrage(champ)]);
-    return position ? { ...media, position } : media;
+    // Le format coupe la photo à ses proportions ; sans lui, elle reste
+    // entière et le point n'a rien à déplacer (voir lib/cadrage.ts).
+    const ratio = ratioFormat(source?.[cleFormat(champ)]);
+    return position || ratio ? { ...media, position, ratio } : media;
   };
 
   switch (section.type) {

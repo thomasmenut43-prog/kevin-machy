@@ -25,7 +25,11 @@ export function nomManifeste(fichier: string): ImageName | null {
  * Un média tel qu'il est placé dans une section : la photo, plus le point de
  * cadrage choisi pour cet emplacement (`object-position`, voir lib/cadrage.ts).
  */
-export type MediaPlace = Media & { position?: string };
+export type MediaPlace = Media & {
+  position?: string;
+  /** Proportions imposées par le format choisi dans l'éditeur ; la photo est alors coupée. */
+  ratio?: number;
+};
 
 type Props = {
   media?: MediaPlace | null;
@@ -39,6 +43,10 @@ type Props = {
 export function Image({ media, sizes = '100vw', className, prioritaire, ratio }: Props) {
   if (!media) return null;
 
+  // Un format choisi dans l'éditeur l'emporte sur les proportions par défaut
+  // de l'emplacement.
+  const cadre = media.ratio ?? ratio;
+
   const nom = nomManifeste(media.fichier);
   if (nom) {
     return (
@@ -48,7 +56,7 @@ export function Image({ media, sizes = '100vw', className, prioritaire, ratio }:
         sizes={sizes}
         priority={prioritaire}
         className={className}
-        ratio={ratio}
+        ratio={cadre}
         position={media.position}
       />
     );
@@ -70,7 +78,23 @@ export function Image({ media, sizes = '100vw', className, prioritaire, ratio }:
       loading={prioritaire ? 'eager' : 'lazy'}
       fetchPriority={prioritaire ? 'high' : undefined}
       decoding="async"
-      style={media.position ? { objectPosition: media.position } : undefined}
+      style={
+        cadre
+          ? // Largeur fixée, hauteur libre : `aspect-ratio` décide alors de la
+            // hauteur, et `cover` coupe ce qui dépasse autour du point choisi.
+            // La hauteur est relâchée ici plutôt que dans chaque feuille : les
+            // attributs `width`/`height` la figeraient sinon.
+            {
+              width: '100%',
+              height: 'auto',
+              aspectRatio: String(cadre),
+              objectFit: 'cover',
+              objectPosition: media.position,
+            }
+          : media.position
+            ? { objectPosition: media.position }
+            : undefined
+      }
     />
   );
 }

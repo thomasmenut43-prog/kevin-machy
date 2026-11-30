@@ -30,10 +30,11 @@ export const CATALOGUE: Bloc[] = [
           { valeur: 'sobre', libelle: 'Sans image' },
         ],
       },
-      image({ libelle: 'Image de fond' }),
+      image({ libelle: 'Image de fond', cadrage: 'impose' }),
       image({
         nom: 'imageEtroite',
         libelle: 'Image pour téléphone',
+        cadrage: 'impose',
         // Un cadrage 16/9 rogné dans un écran vertical perd son sujet : on
         // laisse le choix d'une seconde image, plus haute que large.
       }),
@@ -166,8 +167,8 @@ export const CATALOGUE: Bloc[] = [
           { valeur: 'dansLaPage', libelle: 'Dans la largeur de la page' },
         ],
       },
-      image({ libelle: 'Image', requis: true }),
-      image({ nom: 'imageEtroite', libelle: 'Image pour téléphone' }),
+      image({ libelle: 'Image', requis: true, cadrage: 'impose' }),
+      image({ nom: 'imageEtroite', libelle: 'Image pour téléphone', cadrage: 'impose' }),
       { type: 'texte', nom: 'legende', libelle: 'Légende', multiligne: true },
       reglagesSection,
     ],
@@ -608,7 +609,10 @@ export const CATALOGUE: Bloc[] = [
         nom: 'logos',
         libelle: 'Logos',
         libelleItem: 'Logo',
-        champs: [image({ requis: true }), { type: 'texte', nom: 'lien', libelle: 'Lien' }],
+        champs: [
+          image({ requis: true, cadrage: 'aucun' }),
+          { type: 'texte', nom: 'lien', libelle: 'Lien' },
+        ],
       },
       reglagesSection,
     ],
