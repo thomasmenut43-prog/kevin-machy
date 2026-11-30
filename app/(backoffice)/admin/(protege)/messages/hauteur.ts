@@ -21,17 +21,41 @@ export function useBoiteAEcran<T extends HTMLElement>() {
     const el = boite.current;
     if (!el) return;
 
+    let image = 0;
     const mesurer = () => {
-      const haut = Math.round(el.getBoundingClientRect().top + window.scrollY);
-      el.style.setProperty('--boite-haut', `${haut}px`);
+      const haut = `${Math.round(el.getBoundingClientRect().top + window.scrollY)}px`;
+      // Rien n'est réécrit quand rien n'a bougé : la boîte ne change pas de
+      // taille, et ce qui la regarde ne se redéclenche pas.
+      if (el.style.getPropertyValue('--boite-haut') !== haut) {
+        el.style.setProperty('--boite-haut', haut);
+      }
+    };
+    // Une mesure par image au plus, quel que soit le nombre de signaux reçus.
+    const bientot = () => {
+      cancelAnimationFrame(image);
+      image = requestAnimationFrame(mesurer);
     };
     mesurer();
 
-    // La boîte change la taille de la zone en changeant la sienne : la mesure
-    // suivante retrouve le même haut et s'arrête là, sans boucle.
-    const suivi = new ResizeObserver(mesurer);
-    suivi.observe(el.closest('main') ?? document.body);
-    return () => suivi.disconnect();
+    const zone = el.closest('main') ?? document.body;
+
+    // La zone change de taille : fenêtre redimensionnée, menu déplié.
+    const taille = new ResizeObserver(bientot);
+    taille.observe(zone);
+
+    // Ce qui est au-dessus change, sans forcément changer la taille de la
+    // zone : elle ne descend jamais sous la hauteur de l'écran. Un bandeau
+    // qui disparaît faisait remonter la boîte sans l'allonger, et laissait
+    // un vide en bas (relevé à la relecture de la PR #75). On guette donc
+    // aussi les ajouts, retraits et changements de texte.
+    const contenu = new MutationObserver(bientot);
+    contenu.observe(zone, { childList: true, subtree: true, characterData: true });
+
+    return () => {
+      cancelAnimationFrame(image);
+      taille.disconnect();
+      contenu.disconnect();
+    };
   }, []);
 
   return boite;
