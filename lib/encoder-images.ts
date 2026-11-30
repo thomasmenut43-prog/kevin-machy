@@ -66,36 +66,88 @@ export class ImageIllisible extends Error {
   }
 }
 
+type Toile = OffscreenCanvas | HTMLCanvasElement;
+type Pinceau = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
+
 /**
- * Dessine l'image à la taille voulue et rend le WebP correspondant.
+ * Une surface de dessin hors de la page.
  *
  * `OffscreenCanvas` évite de passer par le document, mais tous les navigateurs
  * ne l'ont pas : le repli dessine dans un canvas ordinaire, jamais inséré dans
  * la page.
  */
-async function versWebp(image: ImageBitmap, largeur: number, qualite: number): Promise<Blob> {
-  const hauteur = Math.max(1, Math.round((image.height * largeur) / image.width));
-
+function nouvelleToile(largeur: number, hauteur: number): { toile: Toile; pinceau: Pinceau } {
   if (typeof OffscreenCanvas !== 'undefined') {
     const toile = new OffscreenCanvas(largeur, hauteur);
     const pinceau = toile.getContext('2d');
     if (!pinceau) throw new ImageIllisible();
-    pinceau.drawImage(image, 0, 0, largeur, hauteur);
-    return toile.convertToBlob({ type: 'image/webp', quality: qualite });
+    return { toile, pinceau };
   }
-
   const toile = document.createElement('canvas');
   toile.width = largeur;
   toile.height = hauteur;
   const pinceau = toile.getContext('2d');
   if (!pinceau) throw new ImageIllisible();
-  pinceau.drawImage(image, 0, 0, largeur, hauteur);
+  return { toile, pinceau };
+}
 
-  const blob = await new Promise<Blob | null>((resoudre) =>
-    toile.toBlob(resoudre, 'image/webp', qualite),
-  );
-  if (!blob) throw new ImageIllisible();
-  return blob;
+/** Ce que le navigateur produit quand on lui demande du WebP — pas forcément du WebP. */
+function blobNatif(toile: Toile, qualite: number): Promise<Blob | null> {
+  if ('convertToBlob' in toile) return toile.convertToBlob({ type: 'image/webp', quality: qualite });
+  return new Promise((resoudre) => toile.toBlob(resoudre, 'image/webp', qualite));
+}
+
+/**
+ * Le navigateur sait-il écrire du WebP ?
+ *
+ * Safari sait le lire, pas l'écrire. Interrogé, il ne dit pas non : il rend un
+ * PNG à la place, en silence. Le 30 novembre 2026, Kevin a envoyé treize
+ * photos depuis son Mac, et les treize ont échoué. Le serveur refusait les plus
+ * légères (« pas une image lisible » : ce n'était pas du WebP), et les plus
+ * lourdes n'arrivaient même pas (« envoi interrompu » : un PNG de 3 200 pixels
+ * pèse des dizaines de mégaoctets). Sur Chrome, tout passait.
+ *
+ * On le demande une fois, sur deux pixels, et on regarde ce qui revient.
+ */
+let ecritWebp: Promise<boolean> | undefined;
+function navigateurEcritWebp() {
+  ecritWebp ??= (async () => {
+    try {
+      const { toile } = nouvelleToile(2, 2);
+      return (await blobNatif(toile, 0.8))?.type === 'image/webp';
+    } catch {
+      return false;
+    }
+  })();
+  return ecritWebp;
+}
+
+/**
+ * Le WebP de ce qui est dessiné sur la toile.
+ *
+ * Par le navigateur quand il sait le faire ; sinon par un encodeur WebAssembly
+ * (libwebp, celui de Squoosh), chargé seulement à ce moment-là : Chrome et
+ * Firefox ne le téléchargent jamais. Le serveur reçoit du WebP dans les deux
+ * cas, et n'a pas à savoir quel navigateur l'a produit.
+ */
+async function encoderWebp(toile: Toile, pinceau: Pinceau, qualite: number): Promise<Blob> {
+  if (await navigateurEcritWebp()) {
+    const blob = await blobNatif(toile, qualite);
+    if (blob?.type === 'image/webp') return blob;
+  }
+
+  const { default: encoder } = await import('@jsquash/webp/encode.js');
+  const pixels = pinceau.getImageData(0, 0, toile.width, toile.height);
+  const octets = await encoder(pixels, { quality: Math.round(qualite * 100) });
+  return new Blob([octets], { type: 'image/webp' });
+}
+
+/** Dessine l'image à la taille voulue et rend le WebP correspondant. */
+async function versWebp(image: ImageBitmap, largeur: number, qualite: number): Promise<Blob> {
+  const hauteur = Math.max(1, Math.round((image.height * largeur) / image.width));
+  const { toile, pinceau } = nouvelleToile(largeur, hauteur);
+  pinceau.drawImage(image, 0, 0, largeur, hauteur);
+  return encoderWebp(toile, pinceau, qualite);
 }
 
 /**
@@ -110,30 +162,9 @@ async function versCarreWebp(image: ImageBitmap, cote: number): Promise<Blob> {
   const source = Math.min(image.width, image.height);
   const x = (image.width - source) / 2;
   const y = (image.height - source) / 2;
-
-  const dessiner = (pinceau: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D) =>
-    pinceau.drawImage(image, x, y, source, source, 0, 0, cote, cote);
-
-  if (typeof OffscreenCanvas !== 'undefined') {
-    const toile = new OffscreenCanvas(cote, cote);
-    const pinceau = toile.getContext('2d');
-    if (!pinceau) throw new ImageIllisible();
-    dessiner(pinceau);
-    return toile.convertToBlob({ type: 'image/webp', quality: QUALITE_PRINCIPALE });
-  }
-
-  const toile = document.createElement('canvas');
-  toile.width = cote;
-  toile.height = cote;
-  const pinceau = toile.getContext('2d');
-  if (!pinceau) throw new ImageIllisible();
-  dessiner(pinceau);
-
-  const blob = await new Promise<Blob | null>((resoudre) =>
-    toile.toBlob(resoudre, 'image/webp', QUALITE_PRINCIPALE),
-  );
-  if (!blob) throw new ImageIllisible();
-  return blob;
+  const { toile, pinceau } = nouvelleToile(cote, cote);
+  pinceau.drawImage(image, x, y, source, source, 0, 0, cote, cote);
+  return encoderWebp(toile, pinceau, QUALITE_PRINCIPALE);
 }
 
 /** Prépare une photo de profil : un carré par taille demandée. */
