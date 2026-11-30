@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { ModaleParametres } from './ModaleParametres';
 import { COOKIE_MENU, EVENEMENT_NON_LUS } from './etat-menu';
 import { actionNonLusReception } from './(protege)/emails/actions';
 import {
@@ -111,9 +110,6 @@ export function MenuBackOffice({
   }, [administrateur]);
   const pastille = administrateur && nonLusBoite !== null ? nonLusBoite : nonLus;
 
-  // Les paramètres ne sont pas une destination : ils s'ouvrent par-dessus.
-  const [parametres, setParametres] = useState(false);
-
   const libelleBascule = deplie ? 'Replier le menu' : 'Déplier le menu';
 
   return (
@@ -205,17 +201,19 @@ export function MenuBackOffice({
               {utilisateur.role === 'administrateur' ? 'Administrateur' : 'Éditeur'}
             </span>
           </span>
-          <button
-            type="button"
-            className="bo-lien bo-lien-bouton"
-            onClick={() => setParametres(true)}
+          {/* Une page, comme les autres onglets : la fenêtre posée par-dessus
+              était étroite et n'avait pas d'adresse (30 novembre 2026). */}
+          <Link
+            className="bo-lien"
+            href="/admin/parametres/"
+            aria-current={estCourant(chemin, '/admin/parametres/') ? 'page' : undefined}
             title="Paramètres"
           >
             <span className="bo-signe">
               <Reglage />
             </span>
             <span className="bo-libelle">Paramètres</span>
-          </button>
+          </Link>
 
           <form action={deconnexion}>
             {/* Le même habillage que les autres onglets : encadré, il portait un
@@ -235,9 +233,6 @@ export function MenuBackOffice({
           </Link>
         </div>
       </aside>
-      {/* Hors du menu : il est sombre, et la fenêtre des paramètres, posée
-          par-dessus la page, doit garder les couleurs du reste du BackOffice. */}
-      {parametres ? <ModaleParametres onFermer={() => setParametres(false)} /> : null}
     </>
   );
 }

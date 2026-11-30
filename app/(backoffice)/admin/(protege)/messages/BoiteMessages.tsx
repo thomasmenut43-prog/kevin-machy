@@ -341,7 +341,7 @@ export function BoiteMessages({
                    retour aurait été la disparition d'un avertissement. */
                 <p className={b.reussite} role="status">
                   Notification renvoyée. Vous devriez l’avoir reçue dans la boîte indiquée dans
-                  Réglages → E-mails.
+                  Paramètres → E-mails.
                 </p>
               ) : null}
 

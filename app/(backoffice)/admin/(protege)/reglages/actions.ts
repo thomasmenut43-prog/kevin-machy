@@ -156,7 +156,7 @@ export async function actionEnregistrerSmtp(
   // de passe ne peut pas être réaffiché par le formulaire.
   await ecrireSmtp({ ...futur, motDePasse });
 
-  revalidatePath('/admin/reglages');
+  revalidatePath('/admin/parametres');
   return { succes: 'Réglages enregistrés.' };
 }
 
@@ -208,7 +208,7 @@ export async function actionTesterReception() {
 export async function actionEffacerMotDePasse() {
   await exigerAdministrateur();
   await effacerMotDePasseSmtp();
-  revalidatePath('/admin/reglages');
+  revalidatePath('/admin/parametres');
 }
 
 

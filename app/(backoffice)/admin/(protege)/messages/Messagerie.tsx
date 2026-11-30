@@ -165,7 +165,7 @@ export function Messagerie({
               Renvoyer dans ma boîte
             </button>
             {renvoi?.id === m.id && !renvoi.ok ? (
-              <span className={b.perduesEchec}>Toujours pas : vérifiez Réglages → E-mails.</span>
+              <span className={b.perduesEchec}>Toujours pas : vérifiez Paramètres → E-mails.</span>
             ) : null}
           </li>
         ))}
@@ -201,8 +201,8 @@ export function Messagerie({
           </span>
         ) : (
           <span className={b.vuesNote} role="status">
-            Votre boîte ne répond pas : {courrier.message.replace(/\s*Voir Réglages → E-mails\.?$/, '')}{' '}
-            <Link href="/admin/reglages/">Réglages → E-mails</Link>. En attendant, voici les demandes
+            Votre boîte ne répond pas : {courrier.message.replace(/\s*Voir Paramètres → E-mails\.?$/, '')}{' '}
+            <Link href="/admin/parametres/?onglet=emails">Paramètres → E-mails</Link>. En attendant, voici les demandes
             reçues par le site.
           </span>
         )}
