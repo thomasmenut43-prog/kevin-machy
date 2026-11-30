@@ -7,7 +7,6 @@ import { ModaleParametres } from './ModaleParametres';
 import { COOKIE_MENU } from './etat-menu';
 import {
   Cadenas,
-  Courrier,
   Enveloppe,
   Externe,
   Images,
@@ -36,8 +35,8 @@ const ONGLETS: Onglet[] = [
   { href: '/admin/', libelle: 'Tableau de bord', Signe: Tableau },
   { href: '/admin/pages/', libelle: 'Éditeur de site', Signe: Pages },
   { href: '/admin/medias/', libelle: 'Médiathèque', Signe: Images },
+  // Les demandes du site et la boîte mail, réunies le 30 novembre 2026.
   { href: '/admin/messages/', libelle: 'Messages', Signe: Enveloppe, nonLus: true },
-  { href: '/admin/emails/', libelle: 'Boîte mail', Signe: Courrier, administrateur: true },
   { href: '/admin/boutique/', libelle: 'Boutique', Signe: Cadenas, verrouille: true },
 ];
 

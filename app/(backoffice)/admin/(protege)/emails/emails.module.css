@@ -7,12 +7,6 @@
 .outils {
   display: flex;
   gap: 8px;
-  margin-bottom: 10px;
-}
-
-/* Les dossiers d'une vraie boîte sont plus nombreux que deux filtres. */
-.dossiers {
-  flex-wrap: wrap;
 }
 
 .plus {
