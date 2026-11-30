@@ -51,9 +51,13 @@
 .boite {
   display: grid;
   grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
-  /* Le cadre occupe ce qui reste sous le titre, et ne pousse jamais la page :
-     c'est l'intérieur qui défile. */
-  height: clamp(420px, calc(100vh - 230px), 820px);
+  /* Le cadre occupe ce qui reste de l'écran sous le titre, et ne pousse
+     jamais la page : c'est l'intérieur qui défile. `--boite-haut` est la place
+     prise au-dessus, mesurée (voir hauteur.ts) ; le dernier terme est la
+     marge du bas de la feuille (`.bo-contenu`). Pas de plafond : sur un grand
+     écran, la boîte grandit avec lui. */
+  height: max(420px, calc(100vh - var(--boite-haut, 230px) - clamp(20px, 2.4vw, 32px)));
+  height: max(420px, calc(100dvh - var(--boite-haut, 230px) - clamp(20px, 2.4vw, 32px)));
   border: 1px solid var(--bo-bord);
   border-radius: var(--bo-rayon);
   background: var(--bo-surface);
@@ -207,13 +211,18 @@
   background: var(--bo-accent);
 }
 
+/* Une colonne qui peut rétrécir jusqu'à zéro : sans elle, un nom d'expéditeur
+   très long élargissait la ligne au-delà de la liste, qui défilait alors de
+   côté et coupait la date. */
 .entreeTexte {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 3px;
   min-width: 0;
 }
 
 .entreeTete {
+  min-width: 0;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -508,7 +517,6 @@
 @media (max-width: 900px) {
   .boite {
     grid-template-columns: minmax(0, 1fr);
-    height: clamp(420px, calc(100vh - 210px), 760px);
   }
 
   .colonne {

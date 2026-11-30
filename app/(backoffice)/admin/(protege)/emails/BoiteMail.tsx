@@ -9,6 +9,7 @@ import {
   actionMarquerLu,
   actionSupprimer,
 } from './actions';
+import { useBoiteAEcran } from '../messages/hauteur';
 import b from '../messages/messages.module.css';
 import e from './emails.module.css';
 
@@ -255,6 +256,7 @@ export function BoiteMail(props: {
   };
 
   const destinataires = lu ? lu.a.length + lu.cc.length : 0;
+  const boite = useBoiteAEcran<HTMLDivElement>();
 
   return (
     <>
@@ -269,7 +271,7 @@ export function BoiteMail(props: {
         </p>
       ) : null}
 
-      <div className={b.boite} data-vue={vue}>
+      <div ref={boite} className={b.boite} data-vue={vue}>
         <div className={b.colonne}>
           <div className={b.barre}>
             <div className={e.outils}>
