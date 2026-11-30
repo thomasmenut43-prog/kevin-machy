@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState, useTransition } from 'react';
+import { useCallback, useEffect, useState, useTransition } from 'react';
 import { Entreprise } from '../../Entreprise';
 import { Integrations } from '../../Integrations';
 import { actionParametres, type Parametres } from '../reglages/actions';
@@ -32,6 +32,10 @@ export function PanneauParametres({
 }) {
   const [onglet, setOnglet] = useState<Onglet>(ongletInitial);
   const [donnees, setDonnees] = useState<Parametres>(donneesInitiales);
+  // Après une action qui revalide la page (créer un compte, changer un rôle),
+  // le serveur renvoie des données neuves : elles remplacent celles d'avant,
+  // sans quoi la liste resterait figée jusqu'au prochain rechargement.
+  useEffect(() => setDonnees(donneesInitiales), [donneesInitiales]);
   const [enCours, demarrer] = useTransition();
 
   // Relire plutôt que deviner : après un enregistrement, la page redemande au
