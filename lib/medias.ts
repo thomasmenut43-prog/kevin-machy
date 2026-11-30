@@ -355,9 +355,14 @@ export type Usage = {
  */
 export async function usagesParMedia(): Promise<Map<number, Usage[]>> {
   const [pages, reglages] = await Promise.all([
-    requete<{ id: number; titre: string; chemin: string; sections: unknown; brouillon: unknown }>(
-      'SELECT id, titre, chemin, sections, brouillon FROM pages',
-    ),
+    requete<{
+      id: number;
+      titre: string;
+      chemin: string;
+      statut: string;
+      sections: unknown;
+      brouillon: unknown;
+    }>('SELECT id, titre, chemin, statut, sections, brouillon FROM pages'),
     requete<{ cle: string; valeur: unknown }>('SELECT cle, valeur FROM reglages'),
   ]);
 
@@ -393,8 +398,11 @@ export async function usagesParMedia(): Promise<Map<number, Usage[]>> {
   };
 
   for (const p of pages) {
-    const enLigne = numeros(lu(p.sections));
-    const enBrouillon = numeros(lu(p.brouillon));
+    // Une page non publiée (une copie en préparation, par exemple) n'est pas
+    // servie aux visiteurs : ce qu'elle contient ne compte qu'en brouillon.
+    const publiee = p.statut === 'publie';
+    const enLigne = publiee ? numeros(lu(p.sections)) : new Set<number>();
+    const enBrouillon = numeros(lu(p.brouillon), publiee ? new Set<number>() : numeros(lu(p.sections)));
     for (const id of new Set([...enLigne, ...enBrouillon])) {
       noter(id, {
         id: p.id,
