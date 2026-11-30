@@ -124,6 +124,92 @@ export async function enregistrerMedia(
     return { ok: false, message: 'Image trop lourde, même réduite. Vingt-cinq mégaoctets au maximum.' };
   }
 
+  const fichiers = await ecrireFichiers(recue);
+  if (!fichiers.ok) return fichiers;
+  const { nomPrincipal, tailles } = fichiers;
+
+  const { insertId } = await ecrire(
+    `INSERT INTO medias (fichier, alt, type_mime, largeur, hauteur, octets, tailles, a_remplacer)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      nomPrincipal,
+      alt.trim().slice(0, 500),
+      'image/webp',
+      recue.largeur,
+      recue.hauteur,
+      recue.octets,
+      JSON.stringify(tailles),
+      options?.aRemplacer ? 1 : 0,
+    ],
+  );
+
+  const cree = await ligne<LigneMedia>(`SELECT ${CHAMPS} FROM medias WHERE id = ?`, [insertId]);
+  if (!cree) return { ok: false, message: 'L’enregistrement a échoué.' };
+  return { ok: true, media: versMedia(cree) };
+}
+
+/**
+ * Remplacer la photo d'un média, sans changer de média.
+ *
+ * Les pages désignent une image par son numéro. Remplacer les fichiers sous le
+ * même numéro change donc la photo partout où elle sert, d'un coup, sans
+ * rouvrir une seule page dans l'éditeur. C'est le geste attendu pour les
+ * images d'attente, posées en marque-place et marquées « à remplacer ». Kevin
+ * l'a demandé au clic droit le 30 novembre 2026.
+ *
+ * Les nouveaux fichiers portent un nouveau nom. Les anciens sont servis avec
+ * un cache « immutable » d'un an : sous le même nom, un navigateur qui les a
+ * déjà vus continuerait d'afficher l'ancienne photo. La description et le
+ * dossier restent ; le point de cadrage aussi, il appartient à l'emplacement.
+ */
+export async function remplacerMedia(id: number, recue: ImageRecue): Promise<ResultatEnvoi> {
+  const ancien = await mediaParId(id);
+  if (!ancien) return { ok: false, message: 'Cette image n’existe plus.' };
+
+  if (!Number.isInteger(recue.largeur) || !Number.isInteger(recue.hauteur)) {
+    return { ok: false, message: 'Ce fichier n’est pas une image lisible.' };
+  }
+  if (recue.largeur < 1 || recue.hauteur < 1) {
+    return { ok: false, message: 'Ce fichier n’est pas une image lisible.' };
+  }
+  if (recue.principal.size > OCTETS_MAX) {
+    return { ok: false, message: 'Image trop lourde, même réduite. Vingt-cinq mégaoctets au maximum.' };
+  }
+
+  const fichiers = await ecrireFichiers(recue);
+  if (!fichiers.ok) return fichiers;
+
+  // La base d'abord, comme pour la suppression : si l'effacement des anciens
+  // fichiers échoue ensuite, il ne reste que des octets orphelins.
+  await requete(
+    `UPDATE medias
+        SET fichier = ?, type_mime = ?, largeur = ?, hauteur = ?, octets = ?, tailles = ?,
+            a_remplacer = 0
+      WHERE id = ?`,
+    [
+      fichiers.nomPrincipal,
+      'image/webp',
+      recue.largeur,
+      recue.hauteur,
+      recue.octets,
+      JSON.stringify(fichiers.tailles),
+      id,
+    ],
+  );
+
+  const rangement = await coffre();
+  for (const nom of [ancien.fichier, ...ancien.tailles.map((t) => t.fichier)]) {
+    await rangement.effacer(nom);
+  }
+
+  const remplace = await mediaParId(id);
+  return remplace ? { ok: true, media: remplace } : { ok: false, message: 'Le remplacement a échoué.' };
+}
+
+/** Vérifie et écrit les fichiers d'une image reçue, sous un nom tiré au hasard. */
+async function ecrireFichiers(
+  recue: ImageRecue,
+): Promise<{ ok: true; nomPrincipal: string; tailles: Taille[] } | { ok: false; message: string }> {
   const illisible = { ok: false as const, message: 'Ce fichier n’est pas une image lisible.' };
 
   const principal = Buffer.from(await recue.principal.arrayBuffer());
@@ -156,24 +242,7 @@ export async function enregistrerMedia(
     tailles.push({ largeur, fichier: nom });
   }
 
-  const { insertId } = await ecrire(
-    `INSERT INTO medias (fichier, alt, type_mime, largeur, hauteur, octets, tailles, a_remplacer)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    [
-      nomPrincipal,
-      alt.trim().slice(0, 500),
-      'image/webp',
-      recue.largeur,
-      recue.hauteur,
-      recue.octets,
-      JSON.stringify(tailles),
-      options?.aRemplacer ? 1 : 0,
-    ],
-  );
-
-  const cree = await ligne<LigneMedia>(`SELECT ${CHAMPS} FROM medias WHERE id = ?`, [insertId]);
-  if (!cree) return { ok: false, message: 'L’enregistrement a échoué.' };
-  return { ok: true, media: versMedia(cree) };
+  return { ok: true, nomPrincipal, tailles };
 }
 
 export type ResultatAvatar = { ok: true; nom: string } | { ok: false; message: string };
@@ -248,22 +317,54 @@ export async function majMedia(id: number, d: { alt: string; legende: string }) 
  * capable de le suivre partout serait bien plus difficile à relire que ces
  * quinze lignes.
  */
+/**
+ * Les champs qui désignent une image par son numéro.
+ *
+ * Seul `image` était reconnu. Or une section a aussi son « Image pour
+ * téléphone » (`imageEtroite`), et le menu du site son logo (`logoImage`) :
+ * une photo qui ne servait qu'à l'un d'eux passait pour inutilisée, et la
+ * médiathèque acceptait de la supprimer, laissant un trou dans une page en
+ * ligne. Relevé le 30 novembre 2026, avant de faire le ménage dans les
+ * doublons.
+ */
+const CHAMP_IMAGE = /^image$|^image[A-Z]\w*$|Image$/;
+
 export async function utilisationsMedia(id: number) {
-  const pages = await requete<{ id: number; titre: string; chemin: string; sections: unknown; brouillon: unknown }>(
-    'SELECT id, titre, chemin, sections, brouillon FROM pages',
-  );
+  const [pages, reglages] = await Promise.all([
+    requete<{ id: number; titre: string; chemin: string; sections: unknown; brouillon: unknown }>(
+      'SELECT id, titre, chemin, sections, brouillon FROM pages',
+    ),
+    requete<{ cle: string; valeur: unknown }>('SELECT cle, valeur FROM reglages'),
+  ]);
 
   const contient = (valeur: unknown): boolean => {
     if (Array.isArray(valeur)) return valeur.some(contient);
     if (!valeur || typeof valeur !== 'object') return false;
     return Object.entries(valeur).some(([cle, v]) =>
-      cle === 'image' && typeof v === 'number' ? v === id : contient(v),
+      CHAMP_IMAGE.test(cle) && typeof v === 'number' ? v === id : contient(v),
     );
   };
 
-  return pages
-    .filter((p) => contient(p.sections) || contient(p.brouillon))
-    .map((p) => ({ id: p.id, titre: p.titre, chemin: p.chemin }));
+  // MariaDB rend une colonne JSON en texte : sans la relire, `contient` ne
+  // voyait qu'une chaîne et ne trouvait jamais rien. Une valeur illisible
+  // compte comme « ne contient pas » plutôt que de bloquer la vérification.
+  const lu = (valeur: unknown) => {
+    try {
+      return jsonDeLaBase(valeur);
+    } catch {
+      return null;
+    }
+  };
+
+  return [
+    ...pages
+      .filter((p) => contient(lu(p.sections)) || contient(lu(p.brouillon)))
+      .map((p) => ({ id: p.id, titre: p.titre, chemin: p.chemin })),
+    // Le logo du menu, et tout réglage qui désignerait une image.
+    ...reglages
+      .filter((r) => contient(lu(r.valeur)))
+      .map((r) => ({ id: 0, titre: `les réglages (${r.cle})`, chemin: '' })),
+  ];
 }
 
 /** Supprime le média, ses largeurs dérivées et ses fichiers. */

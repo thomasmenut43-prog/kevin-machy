@@ -18,6 +18,7 @@ import {
   actionRangerMedia,
   actionRenommerDossier,
   actionSupprimerDossier,
+  actionRemplacerMedia,
   actionSupprimerMedia,
   type EtatMedia,
 } from './actions';
@@ -41,6 +42,73 @@ export function Mediatheque({ medias, dossiers }: { medias: Media[]; dossiers: D
   // Ce qui est en train d'être glissé : l'image saisie, ou toute la sélection
   // si elle en fait partie.
   const glisse = useRef<number[]>([]);
+
+  /*
+   * Le clic droit sur une image : la remplacer ou la supprimer, sans passer
+   * par la sélection. Demandé par Kevin le 30 novembre 2026.
+   *
+   * La suppression se confirme dans le menu lui-même, pas dans une boîte du
+   * navigateur. Et elle reste refusée pour une image qui sert encore : le
+   * serveur le vérifie (`actionSupprimerMedia`), le menu le dit.
+   */
+  const [menuImage, setMenuImage] = useState<{
+    media: Media;
+    x: number;
+    y: number;
+    confirmer?: boolean;
+  } | null>(null);
+  const choixFichier = useRef<HTMLInputElement>(null);
+  const aRemplacerId = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!menuImage) return;
+    const fermer = () => setMenuImage(null);
+    const touche = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') fermer();
+    };
+    document.addEventListener('click', fermer);
+    document.addEventListener('keydown', touche);
+    window.addEventListener('scroll', fermer, true);
+    return () => {
+      document.removeEventListener('click', fermer);
+      document.removeEventListener('keydown', touche);
+      window.removeEventListener('scroll', fermer, true);
+    };
+  }, [menuImage]);
+
+  /** La photo choisie remplace celle de l'image, sous le même numéro (voir `remplacerMedia`). */
+  const remplacer = (fichier: File) => {
+    const id = aRemplacerId.current;
+    aRemplacerId.current = null;
+    if (id === null) return;
+    setMessage('Remplacement en cours…');
+    demarrer(async () => {
+      let image;
+      try {
+        image = await encoderImage(fichier, LARGEURS);
+      } catch (erreur) {
+        setMessage(
+          erreur instanceof ImageIllisible
+            ? 'Ce fichier n’est pas une image lisible : JPEG, PNG, WebP ou AVIF.'
+            : 'La photo n’a pas pu être préparée dans le navigateur.',
+        );
+        return;
+      }
+      const donnees = new FormData();
+      donnees.set('img0.principal', image.principal, '0.webp');
+      donnees.set('img0.largeur', String(image.largeur));
+      donnees.set('img0.hauteur', String(image.hauteur));
+      donnees.set('img0.octets', String(image.octets));
+      donnees.set('img0.variantes', image.variantes.map((v) => v.largeur).join(','));
+      for (const v of image.variantes) donnees.set(`img0.v${v.largeur}`, v.blob, `0-${v.largeur}.webp`);
+      try {
+        const r = await actionRemplacerMedia(id, donnees);
+        setMessage(r.erreur ?? 'Photo remplacée, partout où elle sert sur le site.');
+      } catch {
+        setMessage('Le remplacement n’a pas abouti. Réessayez dans un instant.');
+      }
+    });
+  };
 
   const basculer = (id: number) =>
     setChoisies((avant) => {
@@ -220,6 +288,15 @@ export function Mediatheque({ medias, dossiers }: { medias: Media[]; dossiers: D
               onDragEnd={() => {
                 glisse.current = [];
               }}
+              onContextMenu={(ev) => {
+                ev.preventDefault();
+                // Posé sous le curseur, mais jamais hors de l'écran.
+                setMenuImage({
+                  media,
+                  x: Math.min(ev.clientX, window.innerWidth - 240),
+                  y: Math.min(ev.clientY, window.innerHeight - 170),
+                });
+              }}
             >
               <label className={m.coche}>
                 <input
@@ -332,6 +409,93 @@ export function Mediatheque({ medias, dossiers }: { medias: Media[]; dossiers: D
           )}
         </div>
       ) : null}
+
+      {menuImage ? (
+        <div
+          className={m.menuDossier}
+          style={{ top: menuImage.y, left: menuImage.x }}
+          role="menu"
+          aria-label={`Image : ${menuImage.media.alt}`}
+          onClick={(ev) => ev.stopPropagation()}
+        >
+          {menuImage.confirmer ? (
+            <>
+              <span className={m.menuNote}>
+                Supprimer définitivement cette image ? Ses fichiers partent du serveur.
+              </span>
+              <button
+                type="button"
+                role="menuitem"
+                className={m.menuDanger}
+                disabled={enCours}
+                onClick={() => {
+                  const id = menuImage.media.id;
+                  setMenuImage(null);
+                  demarrer(async () => {
+                    const r = await actionSupprimerMedia(id);
+                    setMessage(
+                      r.erreur
+                        ? `Image conservée. ${r.erreur} Retirez-la d’abord de ces pages, ou remplacez-la.`
+                        : 'Image supprimée.',
+                    );
+                  });
+                }}
+              >
+                Oui, supprimer
+              </button>
+              <button type="button" role="menuitem" onClick={() => setMenuImage(null)}>
+                Annuler
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  aRemplacerId.current = menuImage.media.id;
+                  setMenuImage(null);
+                  choixFichier.current?.click();
+                }}
+              >
+                {menuImage.media.aRemplacer ? 'Remplacer l’image d’attente…' : 'Remplacer la photo…'}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOuverte(menuImage.media);
+                  setMenuImage(null);
+                }}
+              >
+                Ouvrir la fiche
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                className={m.menuDanger}
+                onClick={() => setMenuImage({ ...menuImage, confirmer: true })}
+              >
+                Supprimer
+              </button>
+            </>
+          )}
+        </div>
+      ) : null}
+
+      {/* Le choix du fichier de remplacement, déclenché par le menu. */}
+      <input
+        ref={choixFichier}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/avif"
+        hidden
+        onChange={(ev) => {
+          const fichier = ev.target.files?.[0];
+          ev.target.value = '';
+          if (fichier) remplacer(fichier);
+          else aRemplacerId.current = null;
+        }}
+      />
 
       {ouverte ? (
         <Fiche media={ouverte} dossiers={dossiers} onFermer={() => setOuverte(null)} />

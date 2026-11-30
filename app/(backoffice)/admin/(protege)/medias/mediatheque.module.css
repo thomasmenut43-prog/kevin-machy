@@ -283,23 +283,18 @@
   position: relative;
 }
 
-/* Quatre dossiers par rangée au plus, et jamais de colonne vide.
-
-   Chaque colonne vaut au moins un quart de la rangée, gouttières déduites :
-   une cinquième ne peut donc pas entrer, si large que soit l'écran — au-delà
-   de quatre, les dossiers deviendraient une planche de vignettes. Et au moins
-   248 px, ce qui en met moins de quatre sur un écran étroit plutôt que de les
-   écraser.
-
-   `auto-fit` et non `auto-fill` : avec trois dossiers, `auto-fill` garderait
-   la quatrième colonne vide et laisserait une bande morte à droite. */
 .dossiersGrille {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(max(200px, (100% - 3 * 12px) / 4), 1fr));
-  gap: 12px;
+  /* Largeur fixe, rangée depuis la gauche : les colonnes s'étiraient pour
+     remplir la rangée, et trois dossiers sur un grand écran flottaient loin
+     du bord et loin les uns des autres (relevé par Kevin le 30 novembre
+     2026). Ils restent maintenant ensemble, contre la gauche comme le titre. */
+  grid-template-columns: repeat(auto-fill, 220px);
+  justify-content: start;
+  gap: 8px;
 }
 
 /* Sans fond ni cadre : c'est le dossier dessiné qui tient la tuile, et
@@ -676,6 +671,14 @@
   background: var(--bo-surface);
   font: inherit;
   font-size: 0.8125rem;
+}
+
+/* La question posée dans le menu avant une suppression. */
+.menuNote {
+  max-width: 230px;
+  padding: 7px 10px 4px;
+  color: var(--bo-texte);
+  line-height: 1.4;
 }
 
 .menuDanger:hover {
