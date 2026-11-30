@@ -159,8 +159,12 @@ export async function actionRemplacerMedia(id: number, donnees: FormData): Promi
     return { erreur: 'Le serveur des photos n’a pas accepté cette image. Réessayez dans un instant.' };
   }
 
-  for (const page of await utilisationsMedia(id)) {
-    if (page.chemin) revalidatePath(page.chemin);
+  // Même règle que la publication : l'adresse publique est le chemin précédé
+  // d'une barre (l'accueil a un chemin vide). Un réglage — le logo du menu —
+  // est sur toutes les pages : c'est tout le site qu'il faut refaire.
+  for (const usage of await utilisationsMedia(id)) {
+    if (usage.partout) revalidatePath('/', 'layout');
+    else revalidatePath(`/${usage.chemin}`);
   }
   revalidatePath('/admin/medias');
   return { envoyees: 1 };

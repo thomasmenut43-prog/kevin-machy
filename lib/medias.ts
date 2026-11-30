@@ -179,8 +179,6 @@ export async function remplacerMedia(id: number, recue: ImageRecue): Promise<Res
   const fichiers = await ecrireFichiers(recue);
   if (!fichiers.ok) return fichiers;
 
-  // La base d'abord, comme pour la suppression : si l'effacement des anciens
-  // fichiers échoue ensuite, il ne reste que des octets orphelins.
   await requete(
     `UPDATE medias
         SET fichier = ?, type_mime = ?, largeur = ?, hauteur = ?, octets = ?, tailles = ?,
@@ -197,10 +195,16 @@ export async function remplacerMedia(id: number, recue: ImageRecue): Promise<Res
     ],
   );
 
-  const rangement = await coffre();
-  for (const nom of [ancien.fichier, ...ancien.tailles.map((t) => t.fichier)]) {
-    await rangement.effacer(nom);
-  }
+  /*
+   * Les anciens fichiers restent sur le serveur.
+   *
+   * Une page déjà ouverte, ou gardée en cache jusqu'à un jour, désigne encore
+   * leurs noms : les effacer tout de suite casserait l'image chez ce visiteur
+   * dès qu'il fait défiler la page (relevé par la relecture automatique).
+   * Quelques centaines de kilo-octets orphelins sont un moindre mal. Et pour
+   * une image d'attente, les « anciens fichiers » sont les photos d'origine du
+   * site (`/img/…`) : on n'a pas à y toucher.
+   */
 
   const remplace = await mediaParId(id);
   return remplace ? { ok: true, media: remplace } : { ok: false, message: 'Le remplacement a échoué.' };
@@ -359,11 +363,12 @@ export async function utilisationsMedia(id: number) {
   return [
     ...pages
       .filter((p) => contient(lu(p.sections)) || contient(lu(p.brouillon)))
-      .map((p) => ({ id: p.id, titre: p.titre, chemin: p.chemin })),
-    // Le logo du menu, et tout réglage qui désignerait une image.
+      .map((p) => ({ id: p.id, titre: p.titre, chemin: p.chemin, partout: false })),
+    // Le logo du menu, et tout réglage qui désignerait une image : ils
+    // s'affichent sur toutes les pages, d'où `partout`.
     ...reglages
       .filter((r) => contient(lu(r.valeur)))
-      .map((r) => ({ id: 0, titre: `les réglages (${r.cle})`, chemin: '' })),
+      .map((r) => ({ id: 0, titre: `les réglages (${r.cle})`, chemin: '', partout: true })),
   ];
 }
 
