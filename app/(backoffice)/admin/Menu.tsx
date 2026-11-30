@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { ModaleParametres } from './ModaleParametres';
+import { COOKIE_MENU } from './etat-menu';
 import {
   Cadenas,
   Courrier,
@@ -49,6 +50,7 @@ export function MenuBackOffice({
   utilisateur,
   nomEntreprise,
   nonLus,
+  deplieAuDepart,
   deconnexion,
 }: {
   utilisateur: Utilisateur;
@@ -56,158 +58,159 @@ export function MenuBackOffice({
   nomEntreprise: string;
   /** Les demandes que personne n'a encore ouvertes. */
   nonLus: number;
+  /** L'état laissé à la dernière visite, relu par le serveur dans le cookie. */
+  deplieAuDepart: boolean;
   deconnexion: () => Promise<void>;
 }) {
   const chemin = usePathname();
 
   /**
-   * Le menu vit réduit, en colonne d'icônes, et s'ouvre quand la souris entre.
+   * Le menu est déplié ou replié, et il le reste.
    *
-   * En s'ouvrant, il **pousse** le contenu au lieu de le recouvrir : recouvert,
-   * le début de chaque écran — titre, premiers chiffres, première colonne —
-   * devenait illisible tant que la souris traînait sur le rail.
+   * Il s'ouvrait au passage de la souris. Kevin le voulait fixe (30 novembre
+   * 2026) : un menu qui s'ouvre dès qu'on l'effleure en allant vers le bord de
+   * l'écran pousse tout le contenu, puis le ramène quand la souris repart.
+   * Désormais seul le bouton le change.
    *
-   * L'épingle reste, pour qui préfère le garder ouvert — et c'est aussi le
-   * seul chemin au clavier, où il n'y a pas de survol.
+   * Le choix est gardé dans un cookie plutôt que dans le navigateur seul : le
+   * serveur le lit avant d'envoyer la page, qui arrive donc d'emblée dans le
+   * bon état, sans s'ouvrir ou se refermer sous les yeux au chargement.
    */
-  const [survol, setSurvol] = useState(false);
-  const [epingle, setEpingle] = useState(false);
-  const ouvert = epingle || survol;
+  const [deplie, setDeplie] = useState(deplieAuDepart);
+  const basculer = () => {
+    const suivant = !deplie;
+    setDeplie(suivant);
+    document.cookie = `${COOKIE_MENU}=${suivant ? 'deplie' : 'replie'}; path=/; max-age=31536000; samesite=lax`;
+  };
 
   // Les paramètres ne sont pas une destination : ils s'ouvrent par-dessus.
   const [parametres, setParametres] = useState(false);
 
+  const libelleBascule = deplie ? 'Replier le menu' : 'Déplier le menu';
+
   return (
-    <aside
-      className="bo-menu"
-      data-ouvert={ouvert ? '' : undefined}
-      data-epingle={epingle ? '' : undefined}
-      onMouseEnter={() => setSurvol(true)}
-      onMouseLeave={() => setSurvol(false)}
-      onFocus={() => setSurvol(true)}
-      onBlur={(ev) => {
-        if (!ev.currentTarget.contains(ev.relatedTarget as Node)) setSurvol(false);
-      }}
-    >
-      {/* Le nom et la commande de repli partagent une ligne : deux rangées
-          pour deux éléments courts écartaient les onglets pour rien. */}
-      <div className="bo-entete-menu">
-        <div className="bo-marque">
-          <strong>{nomEntreprise}</strong>
+    <>
+      <aside className="bo-menu" data-ouvert={deplie ? '' : undefined}>
+        {/* Le nom et la commande de repli partagent une ligne : deux rangées
+            pour deux éléments courts écartaient les onglets pour rien. */}
+        <div className="bo-entete-menu">
+          <div className="bo-marque">
+            <strong>{nomEntreprise}</strong>
+          </div>
+
+          <button
+            type="button"
+            className="bo-reduire"
+            onClick={basculer}
+            aria-expanded={deplie}
+            title={libelleBascule}
+          >
+            <span aria-hidden="true">{deplie ? '«' : '»'}</span>
+            <span className="visuellement-cache">{libelleBascule}</span>
+          </button>
         </div>
 
-        <button
-          type="button"
-          className="bo-reduire"
-          onClick={() => setEpingle((v) => !v)}
-          aria-pressed={epingle}
-          title={epingle ? 'Laisser le menu se refermer' : 'Garder le menu ouvert'}
-        >
-          <span aria-hidden="true">{epingle ? '«' : '»'}</span>
-          <span className="visuellement-cache">
-            {epingle ? 'Laisser le menu se refermer' : 'Garder le menu ouvert'}
-          </span>
-        </button>
-      </div>
-
-      <nav aria-label="Sections du BackOffice">
-        {ONGLETS.filter((o) => !o.administrateur || utilisateur.role === 'administrateur').map(
-          (onglet) =>
-            onglet.verrouille ? (
-              <span
-                key={onglet.href}
-                className="bo-lien bo-lien-verrouille"
-                title="Boutique — module non activé"
-                aria-disabled="true"
-              >
-                <span className="bo-signe">
-                  <onglet.Signe />
+        <nav aria-label="Sections du BackOffice">
+          {ONGLETS.filter((o) => !o.administrateur || utilisateur.role === 'administrateur').map(
+            (onglet) =>
+              onglet.verrouille ? (
+                <span
+                  key={onglet.href}
+                  className="bo-lien bo-lien-verrouille"
+                  title="Boutique — module non activé"
+                  aria-disabled="true"
+                >
+                  <span className="bo-signe">
+                    <onglet.Signe />
+                  </span>
+                  <span className="bo-libelle">{onglet.libelle}</span>
                 </span>
-                <span className="bo-libelle">{onglet.libelle}</span>
-              </span>
-            ) : (
-              <Link
-                key={onglet.href}
-                className="bo-lien"
-                href={onglet.href}
-                aria-current={estCourant(chemin, onglet.href) ? 'page' : undefined}
-                title={
-                  onglet.nonLus && nonLus > 0
-                    ? `${onglet.libelle} — ${nonLus} non lu${nonLus > 1 ? 's' : ''}`
-                    : onglet.libelle
-                }
-              >
-                <span className="bo-signe">
-                  <onglet.Signe />
-                  {/* Sur l'icône, pas après le libellé : le menu vit replié,
-                      et l'icône est alors tout ce qui se voit. */}
-                  {onglet.nonLus && nonLus > 0 ? (
-                    <span className="bo-pastille-menu" aria-hidden="true">
-                      {nonLus > 9 ? '9+' : nonLus}
-                    </span>
-                  ) : null}
-                </span>
-                <span className="bo-libelle">
-                  {onglet.libelle}
-                  {onglet.nonLus && nonLus > 0 ? (
-                    <span className="visuellement-cache">
-                      {` — ${nonLus} non lu${nonLus > 1 ? 's' : ''}`}
-                    </span>
-                  ) : null}
-                </span>
-              </Link>
-            ),
-        )}
-      </nav>
+              ) : (
+                <Link
+                  key={onglet.href}
+                  className="bo-lien"
+                  href={onglet.href}
+                  aria-current={estCourant(chemin, onglet.href) ? 'page' : undefined}
+                  title={
+                    onglet.nonLus && nonLus > 0
+                      ? `${onglet.libelle} — ${nonLus} non lu${nonLus > 1 ? 's' : ''}`
+                      : onglet.libelle
+                  }
+                >
+                  <span className="bo-signe">
+                    <onglet.Signe />
+                    {/* Sur l'icône, pas après le libellé : le menu vit replié,
+                        et l'icône est alors tout ce qui se voit. */}
+                    {onglet.nonLus && nonLus > 0 ? (
+                      <span className="bo-pastille-menu" aria-hidden="true">
+                        {nonLus > 9 ? '9+' : nonLus}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="bo-libelle">
+                    {onglet.libelle}
+                    {onglet.nonLus && nonLus > 0 ? (
+                      <span className="visuellement-cache">
+                        {` — ${nonLus} non lu${nonLus > 1 ? 's' : ''}`}
+                      </span>
+                    ) : null}
+                  </span>
+                </Link>
+              ),
+          )}
+        </nav>
 
-      <div className="bo-pied-menu">
-        {/* La pastille reste visible quand le menu est replié : c'est alors le
-            seul rappel du compte avec lequel on travaille. */}
-        <span className="bo-profil">
-          <span className="bo-profil-rond" aria-hidden="true">
-            {utilisateur.avatar ? (
-              <img src={urlAvatar(utilisateur.avatar, 128)} alt="" />
-            ) : (
-              initialesDe(utilisateur)
-            )}
-          </span>
-          <span className="bo-libelle">
-            {[utilisateur.prenom, utilisateur.nom].filter(Boolean).join(' ')}
-            <br />
-            {utilisateur.role === 'administrateur' ? 'Administrateur' : 'Éditeur'}
-          </span>
-        </span>
-        <button
-          type="button"
-          className="bo-lien bo-lien-bouton"
-          onClick={() => setParametres(true)}
-          title="Paramètres"
-        >
-          <span className="bo-signe">
-            <Reglage />
-          </span>
-          <span className="bo-libelle">Paramètres</span>
-        </button>
-
-        <form action={deconnexion}>
-          {/* Le même habillage que les autres onglets : encadré, il portait un
-              filet d'un pixel qui décalait son icône de la colonne. */}
-          <button className="bo-lien bo-lien-bouton" type="submit" title="Se déconnecter">
-            <span className="bo-signe">
-              <Sortie />
+        <div className="bo-pied-menu">
+          {/* La pastille reste visible quand le menu est replié : c'est alors le
+              seul rappel du compte avec lequel on travaille. */}
+          <span className="bo-profil">
+            <span className="bo-profil-rond" aria-hidden="true">
+              {utilisateur.avatar ? (
+                <img src={urlAvatar(utilisateur.avatar, 128)} alt="" />
+              ) : (
+                initialesDe(utilisateur)
+              )}
             </span>
-            <span className="bo-libelle">Se déconnecter</span>
-          </button>
-        </form>
-        <Link className="bo-lien" href="/" target="_blank" title="Voir le site">
-          <span className="bo-signe">
-            <Externe />
+            <span className="bo-libelle">
+              {[utilisateur.prenom, utilisateur.nom].filter(Boolean).join(' ')}
+              <br />
+              {utilisateur.role === 'administrateur' ? 'Administrateur' : 'Éditeur'}
+            </span>
           </span>
-          <span className="bo-libelle">Voir le site</span>
-        </Link>
-      </div>
+          <button
+            type="button"
+            className="bo-lien bo-lien-bouton"
+            onClick={() => setParametres(true)}
+            title="Paramètres"
+          >
+            <span className="bo-signe">
+              <Reglage />
+            </span>
+            <span className="bo-libelle">Paramètres</span>
+          </button>
+
+          <form action={deconnexion}>
+            {/* Le même habillage que les autres onglets : encadré, il portait un
+                filet d'un pixel qui décalait son icône de la colonne. */}
+            <button className="bo-lien bo-lien-bouton" type="submit" title="Se déconnecter">
+              <span className="bo-signe">
+                <Sortie />
+              </span>
+              <span className="bo-libelle">Se déconnecter</span>
+            </button>
+          </form>
+          <Link className="bo-lien" href="/" target="_blank" title="Voir le site">
+            <span className="bo-signe">
+              <Externe />
+            </span>
+            <span className="bo-libelle">Voir le site</span>
+          </Link>
+        </div>
+      </aside>
+      {/* Hors du menu : il est sombre, et la fenêtre des paramètres, posée
+          par-dessus la page, doit garder les couleurs du reste du BackOffice. */}
       {parametres ? <ModaleParametres onFermer={() => setParametres(false)} /> : null}
-    </aside>
+    </>
   );
 }
 
