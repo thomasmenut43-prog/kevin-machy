@@ -71,53 +71,58 @@ export function PanneauParametres({
       </div>
 
       <div className="bo-onglet-corps" role="tabpanel">
-        {onglet === 'utilisateurs' && donnees.administrateur ? (
-          <Comptes
-            comptes={donnees.comptes}
-            moiId={donnees.moiId}
-            administrateur={donnees.administrateur}
-            monCompte={false}
-          />
-        ) : onglet === 'entreprise' ? (
-          donnees.administrateur ? (
-            <Entreprise />
-          ) : (
-            <p className="bo-aide">
-              Ces informations s’affichent sur le site et engagent l’entreprise. Seul un
-              administrateur peut les modifier.
-            </p>
-          )
-        ) : onglet === 'integrations' ? (
-          donnees.administrateur ? (
-            <Integrations />
-          ) : (
-            <p className="bo-aide">
-              Les services extérieurs touchent tout le site. Seul un administrateur peut les
-              brancher.
-            </p>
-          )
-        ) : onglet === 'emails' ? (
-          donnees.administrateur && donnees.smtp ? (
-            <ReglagesEmail reglages={donnees.smtp} onEnregistre={recharger} />
-          ) : (
-            <p className="bo-aide">
-              Ces réglages touchent tout le site. Seul un administrateur peut les modifier.
-            </p>
-          )
-        ) : (
-          <>
-            <MonProfil profil={donnees.moi} onChange={recharger} />
-            <MonMotDePasse
-              sessions={donnees.sessions}
-              enCours={enCours}
-              onFermerAutres={() =>
-                demarrer(async () => {
-                  await actionFermerAutresSessions();
-                })
-              }
+        {/* La grille du contenu : des cartes côte à côte, autant que la largeur
+            en laisse. `data-onglet` sert aux onglets qui se rangent autrement
+            (voir backoffice.css). */}
+        <div className="bo-onglet-grille" data-onglet={onglet}>
+          {onglet === 'utilisateurs' && donnees.administrateur ? (
+            <Comptes
+              comptes={donnees.comptes}
+              moiId={donnees.moiId}
+              administrateur={donnees.administrateur}
+              monCompte={false}
             />
-          </>
-        )}
+          ) : onglet === 'entreprise' ? (
+            donnees.administrateur ? (
+              <Entreprise />
+            ) : (
+              <p className="bo-aide">
+                Ces informations s’affichent sur le site et engagent l’entreprise. Seul un
+                administrateur peut les modifier.
+              </p>
+            )
+          ) : onglet === 'integrations' ? (
+            donnees.administrateur ? (
+              <Integrations />
+            ) : (
+              <p className="bo-aide">
+                Les services extérieurs touchent tout le site. Seul un administrateur peut les
+                brancher.
+              </p>
+            )
+          ) : onglet === 'emails' ? (
+            donnees.administrateur && donnees.smtp ? (
+              <ReglagesEmail reglages={donnees.smtp} onEnregistre={recharger} />
+            ) : (
+              <p className="bo-aide">
+                Ces réglages touchent tout le site. Seul un administrateur peut les modifier.
+              </p>
+            )
+          ) : (
+            <>
+              <MonProfil profil={donnees.moi} onChange={recharger} />
+              <MonMotDePasse
+                sessions={donnees.sessions}
+                enCours={enCours}
+                onFermerAutres={() =>
+                  demarrer(async () => {
+                    await actionFermerAutresSessions();
+                  })
+                }
+              />
+            </>
+          )}
+        </div>
       </div>
     </>
   );

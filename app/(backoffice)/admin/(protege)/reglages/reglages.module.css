@@ -13,10 +13,63 @@
   margin-top: 14px;
 }
 
+/* Deux champs côte à côte, qui passent l'un sous l'autre dès que la colonne
+   est trop étroite pour eux (une rubrique en colonne, un téléphone). */
 .paire {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
   gap: 14px;
+}
+
+/*
+ * Les longs formulaires (Mon entreprise, E-mails) prennent toute la largeur
+ * de la page, et leurs rubriques s'y rangent en colonnes, comme un journal.
+ *
+ * Ils tenaient dans une carte de 560 px, une rubrique sous l'autre : sur un
+ * grand écran, les deux tiers de la page restaient vides à droite, et il
+ * fallait faire défiler pour atteindre le bouton (Thomas, 30 novembre 2026).
+ *
+ * Des colonnes de texte plutôt qu'une grille : la hauteur des rubriques varie
+ * du simple au triple, et une grille les aurait alignées sur la plus haute de
+ * chaque ligne. L'ordre de lecture, et celui de la touche Tab, reste celui du
+ * formulaire : de haut en bas, puis colonne suivante.
+ */
+.formLarge {
+  grid-column: 1 / -1;
+  max-width: none;
+}
+
+.formLarge > button[type='submit'] {
+  justify-self: start;
+  min-width: 220px;
+}
+
+.sections {
+  columns: 3 360px;
+  column-gap: 40px;
+}
+
+/* Une rubrique ne se coupe jamais entre deux colonnes. */
+.section {
+  break-inside: avoid;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  margin-bottom: 30px;
+}
+
+/* Des champs courts, plusieurs par ligne quand la colonne le permet. */
+.horaires,
+.liens {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+/* Une adresse web a besoin de plus de place qu'un horaire. */
+.liens {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
 }
 
 .succes {
@@ -56,8 +109,3 @@
   color: var(--bo-danger);
 }
 
-@media (max-width: 640px) {
-  .paire {
-    grid-template-columns: 1fr;
-  }
-}
