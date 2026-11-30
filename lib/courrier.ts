@@ -311,7 +311,7 @@ export async function envoyerEtGarder(
   const envoyeur = transporteur(r);
 
   if (!envoyeur) {
-    return { ok: false, message: 'Configuration e-mail incomplète. Voir Réglages → E-mails.' };
+    return { ok: false, message: 'Configuration e-mail incomplète. Voir Paramètres → E-mails.' };
   }
 
   try {

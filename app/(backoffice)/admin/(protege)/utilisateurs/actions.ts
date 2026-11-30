@@ -57,7 +57,7 @@ export async function actionCreerCompte(_p: EtatCompte, donnees: FormData): Prom
     throw erreur;
   }
 
-  revalidatePath('/admin/utilisateurs');
+  revalidatePath('/admin/parametres');
   return { succes: `Compte créé pour ${nom}. Transmettez-lui son mot de passe de vive voix.` };
 }
 
@@ -71,7 +71,7 @@ export async function actionChangerRole(id: number, role: 'administrateur' | 'ed
   }
 
   const r = await changerRole(id, role);
-  revalidatePath('/admin/utilisateurs');
+  revalidatePath('/admin/parametres');
   return r;
 }
 
@@ -80,7 +80,7 @@ export async function actionSupprimerCompte(id: number) {
   if (id === moi.id) return { erreur: 'Vous ne pouvez pas supprimer votre propre compte.' };
 
   const r = await supprimerUtilisateur(id);
-  revalidatePath('/admin/utilisateurs');
+  revalidatePath('/admin/parametres');
   return r;
 }
 
@@ -95,7 +95,7 @@ export async function actionReinitialiserMotDePasse(id: number, nouveau: string)
   if (faible) return { erreur: faible };
 
   await changerMotDePasse(id, nouveau);
-  revalidatePath('/admin/utilisateurs');
+  revalidatePath('/admin/parametres');
   return { succes: 'Mot de passe remplacé. Les appareils connectés à ce compte sont déconnectés.' };
 }
 
@@ -120,14 +120,14 @@ export async function actionChangerMonMotDePasse(
   if (faible) return { erreur: faible };
 
   await changerMotDePasse(moi.id, nouveau, { garderSessionCourante: true });
-  revalidatePath('/admin/utilisateurs');
+  revalidatePath('/admin/parametres');
   return { succes: 'Mot de passe changé. Vos autres appareils ont été déconnectés.' };
 }
 
 export async function actionFermerAutresSessions() {
   const moi = await exigerConnexion();
   await fermerAutresSessions(moi.id);
-  revalidatePath('/admin/utilisateurs');
+  revalidatePath('/admin/parametres');
 }
 
 // ————————————————————————————— Mon profil —————————————————————————————

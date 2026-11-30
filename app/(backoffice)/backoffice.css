@@ -1007,3 +1007,41 @@ body:has(.bo) {
   border-radius: var(--bo-rayon);
   background: var(--bo-surface-2);
 }
+
+/* ———————————————————————— Page Paramètres ————————————————————————
+   Les onglets d'une page (voir parametres/PanneauParametres.tsx), dans le
+   même dessin que ceux de l'ancienne fenêtre : un trait sous l'actif. */
+.bo-onglets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  border-bottom: 1px solid var(--bo-bord);
+}
+
+.bo-onglets button {
+  padding: 9px 12px;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  color: var(--bo-texte-2);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--bo-vitesse), border-color var(--bo-vitesse);
+}
+
+.bo-onglets button:hover {
+  color: var(--bo-texte);
+}
+
+.bo-onglets button[aria-selected='true'] {
+  color: var(--bo-accent);
+  border-bottom-color: var(--bo-accent);
+}
+
+.bo-onglet-corps {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+}

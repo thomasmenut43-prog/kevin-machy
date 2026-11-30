@@ -60,7 +60,7 @@ export type Echec = { ok: false; message: string };
 /** Ce que le BackOffice affiche quand la réception n'est pas réglée. */
 export class BoiteNonReglee extends Error {
   constructor() {
-    super('La réception n’est pas réglée. Voir Réglages → E-mails.');
+    super('La réception n’est pas réglée. Voir Paramètres → E-mails.');
   }
 }
 
@@ -117,7 +117,7 @@ export function messageImap(erreur: unknown): string {
     return 'Identifiant ou mot de passe refusé par le serveur de réception.';
   }
   if (e.code === 'ENOTFOUND' || e.code === 'EAI_AGAIN') {
-    return 'Serveur de réception introuvable. Vérifiez son adresse dans Réglages → E-mails.';
+    return 'Serveur de réception introuvable. Vérifiez son adresse dans Paramètres → E-mails.';
   }
   if (e.code === 'ETIMEDOUT' || e.code === 'ECONNREFUSED' || e.code === 'ECONNRESET') {
     return 'Le serveur de réception ne répond pas. Vérifiez le port, ou réessayez dans un instant.';
@@ -442,7 +442,7 @@ export async function ecrire(
   }
 }
 
-/** L'essai de Réglages → E-mails : se connecter et compter, sans rien toucher. */
+/** L'essai de Paramètres → E-mails : se connecter et compter, sans rien toucher. */
 export async function testerReception() {
   return avecBoite(async (client) => {
     const s = await client.status('INBOX', { messages: true, unseen: true });

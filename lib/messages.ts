@@ -134,7 +134,7 @@ async function prevenirKevin(id: number, d: Demande): Promise<boolean> {
 
   if (!destinataire) {
     await requete(`UPDATE messages SET envoi = 'echec', envoi_detail = ? WHERE id = ?`, [
-      'Aucun destinataire configuré. Voir Réglages → E-mails.',
+      'Aucun destinataire configuré. Voir Paramètres → E-mails.',
       id,
     ]);
     return false;
@@ -241,7 +241,7 @@ function citation(m: Message) {
  * Le bouton Répondre ouvrait un lien `mailto:`. Sans logiciel de courrier sur
  * la machine — et Kevin relève le sien sur le web —, cliquer ne faisait rien,
  * sans un mot. La réponse part donc d'ici, par le même chemin que les
- * notifications, déjà réglé dans Réglages → E-mails.
+ * notifications, déjà réglé dans Paramètres → E-mails.
  *
  * Trois choix :
  *
