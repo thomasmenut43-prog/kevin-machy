@@ -83,10 +83,18 @@ export function Messagerie({
 
   // Les non-lus de la réception partent vers la pastille du menu, à chaque
   // changement : lire un message ici la fait baisser aussitôt.
+  // Une boîte tombée en panne envoie `null` : la pastille revient au compte
+  // des demandes, comme l'écran revient à leur liste, au lieu de garder un
+  // chiffre de boîte périmé.
   useEffect(() => {
-    if (courrier.etat !== 'pret') return;
-    const reception = courrier.dossiers.find((d) => d.role === 'reception');
-    window.dispatchEvent(new CustomEvent(EVENEMENT_NON_LUS, { detail: reception?.nonLus ?? 0 }));
+    if (courrier.etat === 'chargement') return;
+    const reception =
+      courrier.etat === 'pret' ? courrier.dossiers.find((d) => d.role === 'reception') : null;
+    window.dispatchEvent(
+      new CustomEvent(EVENEMENT_NON_LUS, {
+        detail: courrier.etat === 'pret' ? (reception?.nonLus ?? 0) : null,
+      }),
+    );
   }, [courrier]);
 
   const majDossiers = useCallback(

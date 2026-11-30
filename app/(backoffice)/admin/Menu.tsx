@@ -102,7 +102,7 @@ export function MenuBackOffice({
         if (!fini && n !== null) setNonLusBoite(n);
       })
       .catch(() => {});
-    const suivre = (ev: Event) => setNonLusBoite((ev as CustomEvent<number>).detail);
+    const suivre = (ev: Event) => setNonLusBoite((ev as CustomEvent<number | null>).detail);
     window.addEventListener(EVENEMENT_NON_LUS, suivre);
     return () => {
       fini = true;
