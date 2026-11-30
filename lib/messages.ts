@@ -146,6 +146,10 @@ async function prevenirKevin(id: number, d: Demande): Promise<boolean> {
     texte: resumeDe(d),
     // Répondre au message répond au visiteur, pas à soi-même.
     repondreA: d.email,
+    // Dans la boîte de Kevin, la demande se lit comme un e-mail du visiteur.
+    // Elle était affichée « Kevin Machy », puisqu'elle part de sa propre
+    // adresse, et se perdait parmi ses propres envois (30 novembre 2026).
+    nomExpediteur: `${d.nom.replace(/["\r\n]/g, '').slice(0, 80)} (via le site)`,
   });
 
   await requete('UPDATE messages SET envoi = ?, envoi_detail = ? WHERE id = ?', [
