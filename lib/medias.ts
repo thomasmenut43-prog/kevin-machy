@@ -333,7 +333,27 @@ export async function majMedia(id: number, d: { alt: string; legende: string }) 
  */
 const CHAMP_IMAGE = /^image$|^image[A-Z]\w*$|Image$/;
 
-export async function utilisationsMedia(id: number) {
+export type Usage = {
+  /** La page (0 pour un réglage). */
+  id: number;
+  titre: string;
+  chemin: string;
+  /** Un réglage (le logo du menu) : l'image est sur toutes les pages. */
+  partout: boolean;
+  /** Présente seulement dans un brouillon, pas dans la version en ligne. */
+  brouillon: boolean;
+};
+
+/**
+ * Où sert chaque image, pour toutes les images d'un coup.
+ *
+ * Une seule lecture des pages et des réglages, au lieu d'une par image :
+ * c'est ce qui permet à la vue en liste de la médiathèque d'afficher, pour
+ * cent images, où chacune apparaît. Thomas voulait savoir, le 30 novembre
+ * 2026, si supprimer les cadres vides « à remplacer » toucherait le site.
+ * La réponse est désormais sous ses yeux.
+ */
+export async function usagesParMedia(): Promise<Map<number, Usage[]>> {
   const [pages, reglages] = await Promise.all([
     requete<{ id: number; titre: string; chemin: string; sections: unknown; brouillon: unknown }>(
       'SELECT id, titre, chemin, sections, brouillon FROM pages',
@@ -341,17 +361,9 @@ export async function utilisationsMedia(id: number) {
     requete<{ cle: string; valeur: unknown }>('SELECT cle, valeur FROM reglages'),
   ]);
 
-  const contient = (valeur: unknown): boolean => {
-    if (Array.isArray(valeur)) return valeur.some(contient);
-    if (!valeur || typeof valeur !== 'object') return false;
-    return Object.entries(valeur).some(([cle, v]) =>
-      CHAMP_IMAGE.test(cle) && typeof v === 'number' ? v === id : contient(v),
-    );
-  };
-
-  // MariaDB rend une colonne JSON en texte : sans la relire, `contient` ne
+  // MariaDB rend une colonne JSON en texte : sans la relire, le parcours ne
   // voyait qu'une chaîne et ne trouvait jamais rien. Une valeur illisible
-  // compte comme « ne contient pas » plutôt que de bloquer la vérification.
+  // compte comme vide plutôt que de bloquer la vérification.
   const lu = (valeur: unknown) => {
     try {
       return jsonDeLaBase(valeur);
@@ -360,16 +372,50 @@ export async function utilisationsMedia(id: number) {
     }
   };
 
-  return [
-    ...pages
-      .filter((p) => contient(lu(p.sections)) || contient(lu(p.brouillon)))
-      .map((p) => ({ id: p.id, titre: p.titre, chemin: p.chemin, partout: false })),
-    // Le logo du menu, et tout réglage qui désignerait une image : ils
-    // s'affichent sur toutes les pages, d'où `partout`.
-    ...reglages
-      .filter((r) => contient(lu(r.valeur)))
-      .map((r) => ({ id: 0, titre: `les réglages (${r.cle})`, chemin: '', partout: true })),
-  ];
+  /** Les numéros d'image désignés quelque part dans une valeur. */
+  const numeros = (valeur: unknown, trouves = new Set<number>()): Set<number> => {
+    if (Array.isArray(valeur)) {
+      for (const v of valeur) numeros(v, trouves);
+    } else if (valeur && typeof valeur === 'object') {
+      for (const [cle, v] of Object.entries(valeur)) {
+        if (CHAMP_IMAGE.test(cle) && typeof v === 'number') trouves.add(v);
+        else numeros(v, trouves);
+      }
+    }
+    return trouves;
+  };
+
+  const index = new Map<number, Usage[]>();
+  const noter = (mediaId: number, usage: Usage) => {
+    const liste = index.get(mediaId) ?? [];
+    liste.push(usage);
+    index.set(mediaId, liste);
+  };
+
+  for (const p of pages) {
+    const enLigne = numeros(lu(p.sections));
+    const enBrouillon = numeros(lu(p.brouillon));
+    for (const id of new Set([...enLigne, ...enBrouillon])) {
+      noter(id, {
+        id: p.id,
+        titre: p.titre,
+        chemin: p.chemin,
+        partout: false,
+        brouillon: !enLigne.has(id),
+      });
+    }
+  }
+  // Le logo du menu, et tout réglage qui désignerait une image.
+  for (const r of reglages) {
+    for (const id of numeros(lu(r.valeur))) {
+      noter(id, { id: 0, titre: `les réglages (${r.cle})`, chemin: '', partout: true, brouillon: false });
+    }
+  }
+  return index;
+}
+
+export async function utilisationsMedia(id: number) {
+  return (await usagesParMedia()).get(id) ?? [];
 }
 
 /** Supprime le média, ses largeurs dérivées et ses fichiers. */
