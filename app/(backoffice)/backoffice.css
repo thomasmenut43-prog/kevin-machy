@@ -283,18 +283,32 @@ body:has(.bo) {
   min-height: 100dvh;
 }
 
-/* Ouvert — au survol comme épinglé — le menu garde sa place dans la grille et
-   pousse le contenu au lieu de passer par-dessus. Le contenu se réajuste au
-   même rythme que lui : même durée, même courbe, les deux glissent ensemble. */
+/* Déplié, le menu garde sa place dans la grille et pousse le contenu au lieu
+   de passer par-dessus. Le contenu se réajuste au même rythme que lui : même
+   durée, même courbe, les deux glissent ensemble. */
 .bo-cadre:has(.bo-menu[data-ouvert]) {
   grid-template-columns: 300px minmax(0, 1fr);
 }
 
+/* Le menu en sombre, demandé par Kevin le 30 novembre 2026.
+   Les couleurs du BackOffice sont redéfinies pour lui seul : tout ce qu'il
+   contient (onglets, pastille, profil, boutons du pied) les lit déjà dans ces
+   variables, et suit sans une règle de plus. La fenêtre des paramètres est
+   rendue hors du menu justement pour ne pas en hériter. L'accent est éclairci :
+   le terracotta du BackOffice, sur ce fond, tombait sous le contraste lisible. */
 .bo-menu {
-  /* Sans fond propre : le menu repose sur celui de la page. Il ne passe plus
-     au-dessus du contenu — il occupe sa colonne — et n'a donc plus besoin
-     d'une surface opaque pour le cacher. Le filet suffit à le séparer. */
-  background: none;
+  --bo-surface: #1b1a18;
+  --bo-surface-2: #2a2825;
+  --bo-bord: #3b3834;
+  --bo-filet: #312e2a;
+  --bo-texte: #f3f0ea;
+  --bo-texte-2: #cbc5bc;
+  --bo-texte-3: #948e85;
+  --bo-accent: #e8ad80;
+  --bo-accent-doux: rgb(232 173 128 / 0.14);
+  color-scheme: dark;
+  background: var(--bo-surface);
+  color: var(--bo-texte);
   padding: 16px 12px;
   display: flex;
   flex-direction: column;
@@ -366,12 +380,12 @@ body:has(.bo) {
 
 /* Onglet présent mais inactif : il pose le jalon sans rien promettre. */
 .bo-lien-verrouille {
-  color: #a8aeb7;
+  color: #6f6a63;
   cursor: not-allowed;
 }
 
 .bo-lien-verrouille:hover {
-  color: #a8aeb7;
+  color: #6f6a63;
   background: none;
 }
 
@@ -648,11 +662,12 @@ body:has(.bo) {
   padding-inline: 10px 0;
 }
 
-/* L'épingle sort du cadre quand le menu est fermé : elle n'a pas la place,
-   et le nom qu'elle accompagne n'est pas là non plus. */
-.bo-menu:not([data-ouvert]) .bo-reduire {
-  opacity: 0;
-  pointer-events: none;
+/* Replié, le bouton reste : c'est désormais le seul moyen de rouvrir le menu,
+   qui ne s'ouvre plus au survol. Il prend le centre de la colonne, laissée
+   libre par le nom de l'entreprise. */
+.bo-menu:not([data-ouvert]) .bo-entete-menu {
+  justify-content: center;
+  gap: 0;
 }
 
 .bo-reduire {
@@ -736,11 +751,10 @@ body:has(.bo) {
 }
 
 @media (max-width: 860px) {
-  /* Sur un téléphone il n'y a pas de survol : le menu reste ouvert, en
-     bandeau, et les libellés avec lui. */
+  /* Sur un téléphone, le menu reste ouvert, en bandeau, et les libellés avec
+     lui : déplié ou replié n'y a pas de sens. */
   .bo-cadre:has(.bo-menu),
-  .bo-cadre:has(.bo-menu[data-ouvert]),
-  .bo-cadre:has(.bo-menu[data-epingle]) {
+  .bo-cadre:has(.bo-menu[data-ouvert]) {
     grid-template-columns: 1fr;
   }
 
