@@ -7,6 +7,7 @@ import {
   actionRepondre,
   actionSupprimerMessage,
 } from './actions';
+import { useBoiteAEcran } from './hauteur';
 import b from './messages.module.css';
 
 type Message = {
@@ -113,6 +114,7 @@ export function BoiteMessages({
   const [redactions, setRedactions] = useState<Record<number, Brouillon>>({});
   const [repondu, setRepondu] = useState<number | null>(null);
   const lecture = useRef<HTMLDivElement>(null);
+  const cadre = useBoiteAEcran<HTMLDivElement>();
 
   const visibles = useMemo(
     () => (filtre === 'nonlus' ? messages.filter((m) => !m.lu) : messages),
@@ -190,7 +192,7 @@ export function BoiteMessages({
         </p>
       ) : null}
 
-      <div className={b.boite} data-vue={vue}>
+      <div ref={cadre} className={b.boite} data-vue={vue}>
         <div className={b.colonne}>
           <div className={b.barre}>
             <div className={b.filtres} role="group" aria-label="Filtrer les messages">

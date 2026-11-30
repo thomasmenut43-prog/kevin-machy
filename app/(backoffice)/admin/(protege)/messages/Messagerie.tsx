@@ -9,6 +9,7 @@ import { BoiteMail } from '../emails/BoiteMail';
 import { EVENEMENT_NON_LUS } from '../../etat-menu';
 import { actionRenvoyerNotification } from './actions';
 import { BoiteMessages } from './BoiteMessages';
+import { useBoiteAEcran } from './hauteur';
 import b from './messages.module.css';
 
 /**
@@ -224,11 +225,19 @@ export function Messagerie({
         // qu'enregistrées par le site, prennent sa place.
         <BoiteMessages {...demandes} />
       ) : (
-        <div className={b.boite} aria-hidden="true">
-          <div className={b.colonne} />
-          <p className={b.rienChoisi}>Ouverture de votre boîte…</p>
-        </div>
+        <Attente />
       )}
     </>
+  );
+}
+
+/** Le cadre vide, le temps que la boîte s'ouvre : déjà à sa taille, pour que rien ne saute. */
+function Attente() {
+  const boite = useBoiteAEcran<HTMLDivElement>();
+  return (
+    <div ref={boite} className={b.boite} aria-hidden="true">
+      <div className={b.colonne} />
+      <p className={b.rienChoisi}>Ouverture de votre boîte…</p>
+    </div>
   );
 }
