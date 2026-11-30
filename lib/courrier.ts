@@ -277,6 +277,14 @@ export type Courriel = {
   cc?: string;
   /** Copie cachée : la trace d'une réponse, dans la boîte de Kevin. */
   copieA?: string;
+  /**
+   * Le nom affiché comme expéditeur, à la place de celui des réglages.
+   *
+   * L'adresse reste celle de Kevin (c'est elle qui est autorisée à envoyer).
+   * Seul le nom change : une demande du site s'affiche ainsi « Marie Dupont
+   * (via le site) » dans la boîte de Kevin, et non « Kevin Machy ».
+   */
+  nomExpediteur?: string;
   /** Le `Message-ID` du message auquel on répond : rattache la réponse au fil. */
   enReponseA?: string;
   references?: string[];
@@ -308,7 +316,7 @@ export async function envoyerEtGarder(
 
   try {
     const noeud = new MailComposer({
-      from: { name: r.expediteurNom, address: r.expediteurEmail },
+      from: { name: courriel.nomExpediteur || r.expediteurNom, address: r.expediteurEmail },
       to: courriel.a,
       cc: courriel.cc || undefined,
       // Absente de la copie rangée, comme dans tout logiciel de courrier ;
