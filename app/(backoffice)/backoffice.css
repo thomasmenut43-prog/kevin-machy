@@ -1044,4 +1044,64 @@ body:has(.bo) {
   display: grid;
   gap: 18px;
   align-content: start;
+  /* Les rangements ci-dessous se règlent sur la place laissée au contenu, et
+     non sur l'écran : elle change de 240 px quand le menu se déplie. */
+  container-type: inline-size;
+}
+
+/*
+ * Le contenu d'un onglet de Paramètres, en largeur.
+ *
+ * Chaque réglage tenait dans une carte de 560 px, et les cartes s'empilaient :
+ * sur un grand écran, les deux tiers de la page restaient vides à droite
+ * (Thomas, 30 novembre 2026). Les cartes se rangent maintenant côte à côte,
+ * 380 px au moins chacune, autant que la largeur en laisse ; sur un
+ * téléphone, il n'en reste qu'une par ligne.
+ *
+ * Les messages d'erreur ou de réussite prennent toute la ligne, et les longs
+ * formulaires aussi : leurs rubriques s'y rangent en colonnes
+ * (`.formLarge`, dans reglages.module.css).
+ */
+.bo-onglet-grille {
+  display: grid;
+  gap: 18px;
+  align-items: start;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+}
+
+.bo-onglet-grille > .bo-encadre {
+  max-width: none;
+}
+
+.bo-onglet-grille > p,
+.bo-onglet-grille > .bo-integrations {
+  grid-column: 1 / -1;
+}
+
+/* Utilisateurs : la liste des comptes à gauche, la création à droite. La
+   liste a besoin de largeur — un nom, un rôle et trois boutons par ligne. */
+.bo-onglet-grille[data-onglet='utilisateurs'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container (min-width: 860px) {
+  .bo-onglet-grille[data-onglet='utilisateurs'] {
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 420px);
+  }
+}
+
+/* E-mails : le formulaire, et à sa droite l'essai d'envoi, qui restait
+   sinon seul en bas de page. En dessous de cette largeur, l'un sous l'autre. */
+.bo-onglet-grille[data-onglet='emails'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container (min-width: 1180px) {
+  .bo-onglet-grille[data-onglet='emails'] {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 380px);
+  }
+
+  .bo-onglet-grille[data-onglet='emails'] > form {
+    grid-column: auto;
+  }
 }

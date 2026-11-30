@@ -115,14 +115,7 @@ export function ReglagesEmail({
 
   return (
     <>
-      <form key={empreinteAffichee(reglages)} className="bo-form bo-encadre" action={action}>
-        <h2 className={r.titre}>Comment les messages partent</h2>
-        <p className="bo-aide">
-          Votre site vous écrit, et répond à vos clients, depuis votre propre boîte e-mail. Il lui
-          faut pour cela les réglages d’envoi (SMTP) de cette boîte. Chez Hostinger :
-          smtp.hostinger.com, port 465, TLS, et votre adresse complète comme identifiant.
-        </p>
-
+      <form key={empreinteAffichee(reglages)} className={`bo-form bo-encadre ${r.formLarge}`} action={action}>
         {/* Ce qui est déjà en base et ne peut pas fonctionner. Affiché à
             l'ouverture, sans attendre un enregistrement : c'est précisément
             parce que personne n'enregistrait que la configuration de
@@ -150,168 +143,185 @@ export function ReglagesEmail({
           </p>
         ) : null}
 
-        <div className="bo-champ">
-          <label htmlFor="serveur">Serveur SMTP</label>
-          <input id="serveur" name="serveur" type="text" defaultValue={reglages.serveur} placeholder="smtp.exemple.fr" />
-        </div>
+        <div className={r.sections}>
+          <section className={r.section}>
+            <h2 className={r.titre}>Comment les messages partent</h2>
+            <p className="bo-aide">
+              Votre site vous écrit, et répond à vos clients, depuis votre propre boîte e-mail. Il lui
+              faut pour cela les réglages d’envoi (SMTP) de cette boîte. Chez Hostinger :
+              smtp.hostinger.com, port 465, TLS, et votre adresse complète comme identifiant.
+            </p>
 
-        <div className={r.paire}>
-          <div className="bo-champ">
-            <label htmlFor="port">Port</label>
-            <input id="port" name="port" type="number" defaultValue={reglages.port} min={1} max={65535} />
-          </div>
+            <div className="bo-champ">
+              <label htmlFor="serveur">Serveur SMTP</label>
+              <input id="serveur" name="serveur" type="text" defaultValue={reglages.serveur} placeholder="smtp.exemple.fr" />
+            </div>
 
-          <div className="bo-champ">
-            <label htmlFor="chiffrement">Chiffrement</label>
-            <select id="chiffrement" name="chiffrement" defaultValue={reglages.chiffrement}>
-              <option value="tls">TLS, en général port 465</option>
-              <option value="starttls">STARTTLS, en général port 587</option>
-              <option value="aucun">Aucun, déconseillé</option>
-            </select>
-          </div>
-        </div>
+            <div className={r.paire}>
+              <div className="bo-champ">
+                <label htmlFor="port">Port</label>
+                <input id="port" name="port" type="number" defaultValue={reglages.port} min={1} max={65535} />
+              </div>
 
-        <div className="bo-champ">
-          <label htmlFor="identifiant">Identifiant</label>
-          <input
-            id="identifiant"
-            name="identifiant"
-            type="text"
-            autoComplete="off"
-            defaultValue={reglages.identifiant}
-          />
-          <p className="bo-aide">Le plus souvent, l’adresse e-mail complète.</p>
-        </div>
+              <div className="bo-champ">
+                <label htmlFor="chiffrement">Chiffrement</label>
+                <select id="chiffrement" name="chiffrement" defaultValue={reglages.chiffrement}>
+                  <option value="tls">TLS, en général port 465</option>
+                  <option value="starttls">STARTTLS, en général port 587</option>
+                  <option value="aucun">Aucun, déconseillé</option>
+                </select>
+              </div>
+            </div>
 
-        <div className="bo-champ">
-          <label htmlFor="motDePasse">Mot de passe</label>
-          <input
-            id="motDePasse"
-            name="motDePasse"
-            type="password"
-            autoComplete="new-password"
-            placeholder={reglages.motDePasseEnregistre ? '••••••••  enregistré' : ''}
-          />
-          <p className="bo-aide">
-            {reglages.motDePasseEnregistre
-              ? 'Un mot de passe est enregistré. Il ne peut pas être réaffiché, seulement remplacé : laissez vide pour le garder.'
-              : 'Il est chiffré avant d’être enregistré, et ne sera jamais réaffiché.'}
-          </p>
-          {reglages.motDePasseEnregistre ? (
-            <button
-              type="button"
-              className={r.lienDiscret}
-              onClick={() => demarrer(() => actionEffacerMotDePasse())}
-              disabled={enCours}
-            >
-              Effacer le mot de passe enregistré
-            </button>
-          ) : null}
-        </div>
+            <div className="bo-champ">
+              <label htmlFor="identifiant">Identifiant</label>
+              <input
+                id="identifiant"
+                name="identifiant"
+                type="text"
+                autoComplete="off"
+                defaultValue={reglages.identifiant}
+              />
+              <p className="bo-aide">Le plus souvent, l’adresse e-mail complète.</p>
+            </div>
 
-        <h2 className={r.titre}>Comment les messages arrivent</h2>
-        <p className="bo-aide">
-          Pour lire votre boîte dans l’onglet Messages. Même identifiant et même mot de passe
-          que pour l’envoi. Chez Hostinger : imap.hostinger.com, port 993.
-        </p>
+            <div className="bo-champ">
+              <label htmlFor="motDePasse">Mot de passe</label>
+              <input
+                id="motDePasse"
+                name="motDePasse"
+                type="password"
+                autoComplete="new-password"
+                placeholder={reglages.motDePasseEnregistre ? '••••••••  enregistré' : ''}
+              />
+              <p className="bo-aide">
+                {reglages.motDePasseEnregistre
+                  ? 'Un mot de passe est enregistré. Il ne peut pas être réaffiché, seulement remplacé : laissez vide pour le garder.'
+                  : 'Il est chiffré avant d’être enregistré, et ne sera jamais réaffiché.'}
+              </p>
+              {reglages.motDePasseEnregistre ? (
+                <button
+                  type="button"
+                  className={r.lienDiscret}
+                  onClick={() => demarrer(() => actionEffacerMotDePasse())}
+                  disabled={enCours}
+                >
+                  Effacer le mot de passe enregistré
+                </button>
+              ) : null}
+            </div>
+          </section>
 
-        <div className={r.paire}>
-          <div className="bo-champ">
-            <label htmlFor="imapServeur">Serveur de réception (IMAP)</label>
-            <input
-              id="imapServeur"
-              name="imapServeur"
-              type="text"
-              defaultValue={reglages.imapServeur}
-              placeholder="imap.exemple.fr"
-            />
-          </div>
+          <section className={r.section}>
+            <h2 className={r.titre}>Comment les messages arrivent</h2>
+            <p className="bo-aide">
+              Pour lire votre boîte dans l’onglet Messages. Même identifiant et même mot de passe
+              que pour l’envoi. Chez Hostinger : imap.hostinger.com, port 993.
+            </p>
 
-          <div className="bo-champ">
-            <label htmlFor="imapPort">Port</label>
-            <input
-              id="imapPort"
-              name="imapPort"
-              type="number"
-              defaultValue={reglages.imapPort}
-              min={1}
-              max={65535}
-            />
-          </div>
-        </div>
+            <div className={r.paire}>
+              <div className="bo-champ">
+                <label htmlFor="imapServeur">Serveur de réception (IMAP)</label>
+                <input
+                  id="imapServeur"
+                  name="imapServeur"
+                  type="text"
+                  defaultValue={reglages.imapServeur}
+                  placeholder="imap.exemple.fr"
+                />
+              </div>
 
-        <h2 className={r.titre}>Expéditeur</h2>
+              <div className="bo-champ">
+                <label htmlFor="imapPort">Port</label>
+                <input
+                  id="imapPort"
+                  name="imapPort"
+                  type="number"
+                  defaultValue={reglages.imapPort}
+                  min={1}
+                  max={65535}
+                />
+              </div>
+            </div>
+          </section>
 
-        <div className={r.paire}>
-          <div className="bo-champ">
-            <label htmlFor="expediteurNom">Nom affiché</label>
-            <input
-              id="expediteurNom"
-              name="expediteurNom"
-              type="text"
-              defaultValue={reglages.expediteurNom}
-            />
-          </div>
+          <section className={r.section}>
+            <h2 className={r.titre}>Expéditeur</h2>
 
-          <div className="bo-champ">
-            <label htmlFor="expediteurEmail">Adresse d’expédition</label>
-            <input
-              id="expediteurEmail"
-              name="expediteurEmail"
-              type="email"
-              defaultValue={reglages.expediteurEmail}
-            />
-          </div>
-        </div>
+            <div className={r.paire}>
+              <div className="bo-champ">
+                <label htmlFor="expediteurNom">Nom affiché</label>
+                <input
+                  id="expediteurNom"
+                  name="expediteurNom"
+                  type="text"
+                  defaultValue={reglages.expediteurNom}
+                />
+              </div>
 
-        <div className={r.paire}>
-          <div className="bo-champ">
-            <label htmlFor="reponseEmail">Adresse de réponse</label>
-            <input
-              id="reponseEmail"
-              name="reponseEmail"
-              type="email"
-              defaultValue={reglages.reponseEmail}
-            />
-            <p className="bo-aide">Facultative, si différente de l’expédition.</p>
-          </div>
+              <div className="bo-champ">
+                <label htmlFor="expediteurEmail">Adresse d’expédition</label>
+                <input
+                  id="expediteurEmail"
+                  name="expediteurEmail"
+                  type="email"
+                  defaultValue={reglages.expediteurEmail}
+                />
+              </div>
+            </div>
 
-          <div className="bo-champ">
-            <label htmlFor="destinataire">Où recevoir les demandes</label>
-            <input
-              id="destinataire"
-              name="destinataire"
-              type="email"
-              defaultValue={reglages.destinataire}
-            />
-            <p className="bo-aide">Votre boîte, celle que vous relevez.</p>
-          </div>
-        </div>
+            <div className={r.paire}>
+              <div className="bo-champ">
+                <label htmlFor="reponseEmail">Adresse de réponse</label>
+                <input
+                  id="reponseEmail"
+                  name="reponseEmail"
+                  type="email"
+                  defaultValue={reglages.reponseEmail}
+                />
+                <p className="bo-aide">Facultative, si différente de l’expédition.</p>
+              </div>
 
-        <h2 className={r.titre}>Accusé de réception</h2>
+              <div className="bo-champ">
+                <label htmlFor="destinataire">Où recevoir les demandes</label>
+                <input
+                  id="destinataire"
+                  name="destinataire"
+                  type="email"
+                  defaultValue={reglages.destinataire}
+                />
+                <p className="bo-aide">Votre boîte, celle que vous relevez.</p>
+              </div>
+            </div>
+          </section>
 
-        <label className={r.bascule}>
-          <input type="checkbox" name="accuseActif" defaultChecked={reglages.accuseActif} />
-          <span>Répondre automatiquement au visiteur</span>
-        </label>
+          <section className={r.section}>
+            <h2 className={r.titre}>Accusé de réception</h2>
 
-        <div className="bo-champ">
-          <label htmlFor="accuseObjet">Objet</label>
-          <input id="accuseObjet" name="accuseObjet" type="text" defaultValue={reglages.accuseObjet} />
-        </div>
+            <label className={r.bascule}>
+              <input type="checkbox" name="accuseActif" defaultChecked={reglages.accuseActif} />
+              <span>Répondre automatiquement au visiteur</span>
+            </label>
 
-        <div className="bo-champ">
-          <label htmlFor="accuseTexte">Message</label>
-          <textarea
-            id="accuseTexte"
-            name="accuseTexte"
-            rows={7}
-            defaultValue={reglages.accuseTexte}
-          />
-          <p className="bo-aide">
-            Écrit par vous, envoyé tel quel. Annoncer un délai de réponse vaut mieux que promettre
-            une réponse rapide.
-          </p>
+            <div className="bo-champ">
+              <label htmlFor="accuseObjet">Objet</label>
+              <input id="accuseObjet" name="accuseObjet" type="text" defaultValue={reglages.accuseObjet} />
+            </div>
+
+            <div className="bo-champ">
+              <label htmlFor="accuseTexte">Message</label>
+              <textarea
+                id="accuseTexte"
+                name="accuseTexte"
+                rows={7}
+                defaultValue={reglages.accuseTexte}
+              />
+              <p className="bo-aide">
+                Écrit par vous, envoyé tel quel. Annoncer un délai de réponse vaut mieux que promettre
+                une réponse rapide.
+              </p>
+            </div>
+          </section>
         </div>
 
         <BoutonEnregistrer />
