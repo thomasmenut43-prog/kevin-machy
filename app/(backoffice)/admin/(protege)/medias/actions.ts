@@ -11,6 +11,7 @@ import {
   enregistrerMedia,
   majMedia,
   rangerMedia,
+  remplacerMedia,
   renommerDossier,
   supprimerDossier,
   supprimerMedia,
@@ -134,6 +135,39 @@ export async function actionMajMedia(id: number, alt: string, legende: string) {
 export async function actionUtilisations(id: number) {
   await exigerConnexion();
   return utilisationsMedia(id);
+}
+
+/**
+ * Remplacer la photo d'une image, depuis le clic droit.
+ *
+ * Même numéro, nouveaux fichiers : chaque page qui s'en sert montre la
+ * nouvelle photo. Ces pages sont rafraîchies tout de suite, plutôt que
+ * d'attendre leur renouvellement de cinq minutes.
+ */
+export async function actionRemplacerMedia(id: number, donnees: FormData): Promise<EtatMedia> {
+  await exigerConnexion();
+  if (!Number.isInteger(id) || id < 1) return { erreur: 'Image inconnue.' };
+
+  const image = lireImage(donnees, 0);
+  if (!image) return { erreur: 'La nouvelle photo n’est pas arrivée entière.' };
+
+  try {
+    const r = await remplacerMedia(id, image);
+    if (!r.ok) return { erreur: r.message };
+  } catch (erreur) {
+    console.error('[medias] remplacement refusé :', erreur);
+    return { erreur: 'Le serveur des photos n’a pas accepté cette image. Réessayez dans un instant.' };
+  }
+
+  // Même règle que la publication : l'adresse publique est le chemin précédé
+  // d'une barre (l'accueil a un chemin vide). Un réglage — le logo du menu —
+  // est sur toutes les pages : c'est tout le site qu'il faut refaire.
+  for (const usage of await utilisationsMedia(id)) {
+    if (usage.partout) revalidatePath('/', 'layout');
+    else revalidatePath(`/${usage.chemin}`);
+  }
+  revalidatePath('/admin/medias');
+  return { envoyees: 1 };
 }
 
 export async function actionSupprimerMedia(id: number) {
