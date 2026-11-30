@@ -296,10 +296,21 @@ export function Entreprise() {
             {LIENS.map((l) => (
               <div className="bo-champ" key={l.cle}>
                 <label htmlFor={`e-l-${l.cle}`}>{l.libelle}</label>
+                {/* Du texte, et non `type="url"` : une page du site s'écrit
+                    « /mentions-legales/ », ce que le serveur accepte exprès
+                    (voir `actionEnregistrerEntreprise`) mais que le navigateur
+                    refuse dans un champ d'adresse web. Les trois liens
+                    juridiques étant écrits ainsi, le formulaire entier ne
+                    pouvait plus être enregistré (constaté le 30 novembre
+                    2026). Le clavier d'adresse reste proposé sur téléphone. */}
                 <input
                   id={`e-l-${l.cle}`}
                   name={`lien_${l.cle}`}
-                  type="url"
+                  type="text"
+                  inputMode="url"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   defaultValue={infos.liens[l.cle]}
                   placeholder="https://"
                 />

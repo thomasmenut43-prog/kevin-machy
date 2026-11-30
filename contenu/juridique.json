@@ -183,14 +183,14 @@
                 "type": "paragraphe",
                 "fragments": [
                   {
-                    "texte": "Les pages de ce site sont hébergées par "
+                    "texte": "Le site, ses photographies et la base de données qui porte son contenu sont hébergés par "
                   },
                   {
-                    "texte": "Cloudflare, Inc.",
+                    "texte": "Hostinger International Limited",
                     "gras": true
                   },
                   {
-                    "texte": " — 101 Townsend Street, San Francisco, CA 94107, États-Unis."
+                    "texte": ", 61 Lordou Vironos str., 6023 Larnaca, Chypre."
                   }
                 ]
               },
@@ -198,14 +198,14 @@
                 "type": "paragraphe",
                 "fragments": [
                   {
-                    "texte": "Les photographies et la base de données qui porte le contenu du site sont hébergées par "
+                    "texte": "Les visites passent par le réseau de "
                   },
                   {
-                    "texte": "HOSTINGER operations, UAB",
+                    "texte": "Cloudflare, Inc.",
                     "gras": true
                   },
                   {
-                    "texte": " — Švitrigailos str. 34, Vilnius 03230, Lituanie."
+                    "texte": " (101 Townsend Street, San Francisco, CA 94107, États-Unis), qui protège le site et accélère son affichage."
                   }
                 ]
               }

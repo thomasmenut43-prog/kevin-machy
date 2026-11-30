@@ -326,26 +326,32 @@ const PLAN = {
           p(gras('RCS :'), ' Immatriculé au registre du commerce et des sociétés du Puy-en-Velay'),
         ],
       },
-      // L'ancien texte nommait IONOS. Le site n'y est plus, et il n'est plus
-      // chez un seul hébergeur : les pages sont servies par un Worker
-      // Cloudflare, tandis que les photographies et la base de données qui
-      // porte tout le texte du site restent chez Hostinger. Les deux comptent.
+      // L'ancien texte nommait IONOS. Le site n'y est plus. Les pages ont
+      // été servies par un Worker Cloudflare jusqu'au 27 novembre 2026 ; tout
+      // est depuis chez Hostinger : les pages, les photographies et la base
+      // de données. Cloudflare reste devant, en relais (DNS et proxy) : les
+      // visites passent par son réseau, ce qui se dit aussi.
       //
-      // Adresses vérifiées à la source : les conditions d'utilisation de
-      // Cloudflare pour la première, l'Impressum allemand de Hostinger — une
-      // mention obligatoire, donc tenue à jour — pour la seconde.
+      // L'hébergeur est la société avec qui le client signe. Les conditions
+      // d'utilisation de Hostinger la nomment pour l'Union européenne :
+      // HOSTINGER INTERNATIONAL LIMITED, à Larnaca (la France n'est dans
+      // aucun des deux groupes de pays servis par une autre filiale, voir
+      // hostinger.com/legal/list-of-countries). L'Impressum allemand, cité ici
+      // auparavant, nomme Hostinger operations, UAB : c'est l'éditeur du site
+      // hostinger.de, pas le prestataire du client. L'adresse de Cloudflare
+      // vient de ses propres conditions d'utilisation.
       Hébergement: {
         titre: 'Hébergement',
         blocs: [
           p(
-            'Les pages de ce site sont hébergées par ',
-            gras('Cloudflare, Inc.'),
-            ' — 101 Townsend Street, San Francisco, CA 94107, États-Unis.',
+            'Le site, ses photographies et la base de données qui porte son contenu sont hébergés par ',
+            gras('Hostinger International Limited'),
+            ', 61 Lordou Vironos str., 6023 Larnaca, Chypre.',
           ),
           p(
-            'Les photographies et la base de données qui porte le contenu du site sont hébergées par ',
-            gras('HOSTINGER operations, UAB'),
-            ' — Švitrigailos str. 34, Vilnius 03230, Lituanie.',
+            'Les visites passent par le réseau de ',
+            gras('Cloudflare, Inc.'),
+            ' (101 Townsend Street, San Francisco, CA 94107, États-Unis), qui protège le site et accélère son affichage.',
           ),
         ],
       },
