@@ -8,6 +8,7 @@ import {
   lireEmail,
   listerEmails,
   marquerLu,
+  ouvrirBoite,
   supprimer,
   type Echec,
 } from '@/lib/boite-mail';
@@ -27,6 +28,24 @@ function verifier(chemin: string, uid?: number) {
     throw new Error('Dossier invalide.');
   }
   if (uid !== undefined && (!Number.isInteger(uid) || uid < 1)) throw new Error('Message invalide.');
+}
+
+/**
+ * Ouvrir la boîte depuis le navigateur, une fois l'onglet Messages affiché.
+ *
+ * La page l'ouvrait avant de s'afficher. Or un serveur IMAP met plusieurs
+ * secondes à répondre, davantage encore quand il refuse un mot de passe (il
+ * ralentit exprès les essais) : cliquer sur l'onglet semblait ne rien faire,
+ * cinq à six secondes durant (constaté le 30 novembre 2026). Les demandes du
+ * site s'affichent désormais tout de suite, et la boîte arrive à côté.
+ */
+export async function actionOuvrirBoite() {
+  await exigerAdministrateur();
+  try {
+    return { ok: true as const, ...(await ouvrirBoite()) };
+  } catch (erreur) {
+    return echec(erreur);
+  }
 }
 
 export async function actionLister(chemin: string, numero: number) {

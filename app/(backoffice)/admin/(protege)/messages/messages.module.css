@@ -61,6 +61,26 @@
   overflow: hidden;
 }
 
+/* Les dossiers, au-dessus des deux boîtes : les demandes du site, puis ceux
+   de la boîte mail (voir Messagerie.tsx). */
+.vues {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.vuesNote {
+  font-size: 0.8125rem;
+  color: var(--bo-texte-3);
+  padding: 6px 10px;
+}
+
+.vuesNote a {
+  color: var(--bo-accent-fort);
+}
+
 /* ————————————————————— Colonne de gauche ————————————————————— */
 
 .colonne {

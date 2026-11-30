@@ -211,7 +211,7 @@ export function ReglagesEmail({
 
         <h2 className={r.titre}>Comment les messages arrivent</h2>
         <p className="bo-aide">
-          Pour lire votre boîte depuis l’onglet Boîte mail. Même identifiant et même mot de passe
+          Pour lire votre boîte dans l’onglet Messages. Même identifiant et même mot de passe
           que pour l’envoi. Chez Hostinger : imap.hostinger.com, port 993.
         </p>
 

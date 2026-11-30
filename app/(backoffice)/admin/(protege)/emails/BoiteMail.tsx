@@ -39,9 +39,21 @@ export function BoiteMail(props: {
   total: number;
   /** L'adresse de la boîte : on ne se met pas soi-même en copie d'une réponse à tous. */
   moi: string;
+  /**
+   * Les dossiers à jour (non-lus compris), pour l'onglet Messages qui les
+   * affiche au-dessus. Le dossier ouvert, lui, se choisit là-haut : changer de
+   * dossier remonte ce composant (`key`), qui n'en ouvre jamais un autre seul.
+   */
+  onDossiers?: (dossiers: Dossier[]) => void;
+  /** Prévient quand un message est en cours d'écriture, pour ne pas le perdre en changeant de dossier. */
+  onBrouillon?: (enCours: boolean) => void;
 }) {
   const [dossiers, setDossiers] = useState(props.dossiers);
-  const [chemin, setChemin] = useState(props.chemin);
+  const chemin = props.chemin;
+  const { onDossiers, onBrouillon } = props;
+  useEffect(() => {
+    onDossiers?.(dossiers);
+  }, [dossiers, onDossiers]);
   const [emails, setEmails] = useState(props.emails);
   const [total, setTotal] = useState(props.total);
   const [numero, setNumero] = useState(0);
@@ -67,6 +79,12 @@ export function BoiteMail(props: {
   const dossier = dossiers.find((d) => d.chemin === chemin);
   const role = dossier?.role ?? 'autre';
   const deSoi = role === 'envoyes' || role === 'brouillons';
+
+  useEffect(() => {
+    onBrouillon?.(
+      Boolean(redaction && redaction.texte !== redaction.depart && redaction.texte.trim()),
+    );
+  }, [redaction, onBrouillon]);
 
   /** Quitter un message en cours d'écriture ne doit pas le perdre sans prévenir. */
   const abandonnerRedaction = () => {
@@ -94,20 +112,6 @@ export function BoiteMail(props: {
         : [...avant, ...r.emails.filter((x) => !avant.some((p) => p.uid === x.uid))],
     );
     return true;
-  };
-
-  const changerDossier = (vers: string) => {
-    if (vers !== chemin && !abandonnerRedaction()) return;
-    demarrer(async () => {
-      setErreur(null);
-      setInfo(null);
-      if (await recharger(vers, 0)) {
-        setChemin(vers);
-        setChoisi(null);
-        setLu(null);
-        setVue('liste');
-      }
-    });
   };
 
   const ouvrir = (m: Resume) => {
@@ -285,23 +289,6 @@ export function BoiteMail(props: {
               >
                 {enCours ? 'Relève…' : 'Actualiser'}
               </button>
-            </div>
-            <div className={`${b.filtres} ${e.dossiers}`} role="group" aria-label="Dossiers">
-              {dossiers.map((d) => (
-                <button
-                  key={d.chemin}
-                  type="button"
-                  className={b.filtre}
-                  data-actif={d.chemin === chemin ? '' : undefined}
-                  onClick={() => changerDossier(d.chemin)}
-                >
-                  {d.nom}
-                  {/* Des envoyés « non lus » ne veulent rien dire pour Kevin. */}
-                  {d.nonLus > 0 && d.role !== 'envoyes' && d.role !== 'corbeille' ? (
-                    <span className={b.compte}>{d.nonLus}</span>
-                  ) : null}
-                </button>
-              ))}
             </div>
           </div>
 
