@@ -66,6 +66,18 @@ export class ImageIllisible extends Error {
   }
 }
 
+/**
+ * Levée quand le navigateur refuse une surface de dessin : sa mémoire réservée
+ * aux images est pleine. L'image, elle, est saine — c'est l'appel suivant, une
+ * fois la mémoire rendue, qui la passera.
+ */
+export class MemoireSaturee extends Error {
+  constructor() {
+    super('Le navigateur n’a plus de mémoire pour préparer cette image.');
+    this.name = 'MemoireSaturee';
+  }
+}
+
 type Toile = OffscreenCanvas | HTMLCanvasElement;
 type Pinceau = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
 
@@ -75,20 +87,43 @@ type Pinceau = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
  * `OffscreenCanvas` évite de passer par le document, mais tous les navigateurs
  * ne l'ont pas : le repli dessine dans un canvas ordinaire, jamais inséré dans
  * la page.
+ *
+ * **Un contexte refusé n'est pas une image illisible.** Safari plafonne la
+ * mémoire de toutes ses toiles réunies ; le plafond atteint, `getContext`
+ * rend `null`, sans rien dire. On levait alors `ImageIllisible` : le 30
+ * novembre 2026, Kevin a vu des photos saines refusées comme illisibles après
+ * les huit premières d'un envoi, et toutes les suivantes avec, jusqu'au
+ * rechargement de la page. Voir aussi `liberer`.
  */
 function nouvelleToile(largeur: number, hauteur: number): { toile: Toile; pinceau: Pinceau } {
-  if (typeof OffscreenCanvas !== 'undefined') {
-    const toile = new OffscreenCanvas(largeur, hauteur);
-    const pinceau = toile.getContext('2d');
-    if (!pinceau) throw new ImageIllisible();
-    return { toile, pinceau };
+  const toile: Toile =
+    typeof OffscreenCanvas !== 'undefined'
+      ? new OffscreenCanvas(largeur, hauteur)
+      : Object.assign(document.createElement('canvas'), { width: largeur, height: hauteur });
+  const pinceau = toile.getContext('2d') as Pinceau | null;
+  if (!pinceau) {
+    liberer(toile);
+    throw new MemoireSaturee();
   }
-  const toile = document.createElement('canvas');
-  toile.width = largeur;
-  toile.height = hauteur;
-  const pinceau = toile.getContext('2d');
-  if (!pinceau) throw new ImageIllisible();
+  // Une réduction lissée au mieux : par défaut, le navigateur choisit le
+  // lissage le plus rapide, visible sur les fins détails d'une forte réduction.
+  pinceau.imageSmoothingEnabled = true;
+  pinceau.imageSmoothingQuality = 'high';
   return { toile, pinceau };
+}
+
+/**
+ * Rend tout de suite la mémoire d'une toile.
+ *
+ * Une toile abandonnée ne libère sa mémoire qu'au passage du ramasse-miettes,
+ * quand il lui plaît. Safari, lui, compte cette mémoire contre son plafond dès
+ * la création : une série de photos de 45 mégapixels, cinq toiles chacune,
+ * l'atteint en quelques images. Réduire la toile à zéro pixel la rend
+ * aussitôt.
+ */
+function liberer(toile: Toile) {
+  toile.width = 0;
+  toile.height = 0;
 }
 
 /** Ce que le navigateur produit quand on lui demande du WebP — pas forcément du WebP. */
@@ -112,11 +147,14 @@ function blobNatif(toile: Toile, qualite: number): Promise<Blob | null> {
 let ecritWebp: Promise<boolean> | undefined;
 function navigateurEcritWebp() {
   ecritWebp ??= (async () => {
+    let toile: Toile | undefined;
     try {
-      const { toile } = nouvelleToile(2, 2);
+      toile = nouvelleToile(2, 2).toile;
       return (await blobNatif(toile, 0.8))?.type === 'image/webp';
     } catch {
       return false;
+    } finally {
+      if (toile) liberer(toile);
     }
   })();
   return ecritWebp;
@@ -142,12 +180,27 @@ async function encoderWebp(toile: Toile, pinceau: Pinceau, qualite: number): Pro
   return new Blob([octets], { type: 'image/webp' });
 }
 
-/** Dessine l'image à la taille voulue et rend le WebP correspondant. */
-async function versWebp(image: ImageBitmap, largeur: number, qualite: number): Promise<Blob> {
-  const hauteur = Math.max(1, Math.round((image.height * largeur) / image.width));
+/**
+ * Réduit une toile à la largeur voulue et rend le WebP correspondant.
+ *
+ * La source est la toile de l'image principale, plus l'original décodé : à
+ * 3 200 pixels au plus, elle porte tout le détail qu'une réduction peut
+ * montrer, et l'original de 45 mégapixels n'a plus à rester en mémoire
+ * pendant les quatre réductions.
+ */
+async function reduireEnWebp(
+  source: Toile,
+  largeur: number,
+  qualite: number,
+): Promise<Blob> {
+  const hauteur = Math.max(1, Math.round((source.height * largeur) / source.width));
   const { toile, pinceau } = nouvelleToile(largeur, hauteur);
-  pinceau.drawImage(image, 0, 0, largeur, hauteur);
-  return encoderWebp(toile, pinceau, qualite);
+  try {
+    pinceau.drawImage(source, 0, 0, largeur, hauteur);
+    return await encoderWebp(toile, pinceau, qualite);
+  } finally {
+    liberer(toile);
+  }
 }
 
 /**
@@ -163,8 +216,12 @@ async function versCarreWebp(image: ImageBitmap, cote: number): Promise<Blob> {
   const x = (image.width - source) / 2;
   const y = (image.height - source) / 2;
   const { toile, pinceau } = nouvelleToile(cote, cote);
-  pinceau.drawImage(image, x, y, source, source, 0, 0, cote, cote);
-  return encoderWebp(toile, pinceau, QUALITE_PRINCIPALE);
+  try {
+    pinceau.drawImage(image, x, y, source, source, 0, 0, cote, cote);
+    return await encoderWebp(toile, pinceau, QUALITE_PRINCIPALE);
+  } finally {
+    liberer(toile);
+  }
 }
 
 /** Prépare une photo de profil : un carré par taille demandée. */
@@ -211,20 +268,29 @@ export async function encoderImage(
     throw new ImageIllisible();
   }
 
+  let base: Toile | undefined;
   try {
     if (!image.width || !image.height) throw new ImageIllisible();
 
     const echelle = Math.min(1, COTE_MAX_PRINCIPALE / Math.max(image.width, image.height));
     const largeurPrincipale = Math.max(1, Math.round(image.width * echelle));
     const hauteurPrincipale = Math.max(1, Math.round((image.height * largeurPrincipale) / image.width));
-    const principal = await versWebp(image, largeurPrincipale, QUALITE_PRINCIPALE);
+
+    // L'image principale d'abord. L'original décodé — jusqu'à 240 Mo pour
+    // 60 mégapixels — est rendu dès qu'elle est dessinée : les réductions
+    // partent d'elle (voir `reduireEnWebp`).
+    const dessin = nouvelleToile(largeurPrincipale, hauteurPrincipale);
+    base = dessin.toile;
+    dessin.pinceau.drawImage(image, 0, 0, largeurPrincipale, hauteurPrincipale);
+    image.close();
+    const principal = await encoderWebp(base, dessin.pinceau, QUALITE_PRINCIPALE);
 
     const variantes: Variante[] = [];
     for (const largeur of largeurs) {
       // Agrandir n'apporte rien : on ne produit que des réductions, jamais
       // plus larges que l'image principale elle-même.
       if (largeur > largeurPrincipale) continue;
-      variantes.push({ largeur, blob: await versWebp(image, largeur, QUALITE_VARIANTE) });
+      variantes.push({ largeur, blob: await reduireEnWebp(base, largeur, QUALITE_VARIANTE) });
     }
 
     return {
@@ -235,7 +301,48 @@ export async function encoderImage(
       variantes,
     };
   } finally {
-    // Sans ça, une série d'envois garde en mémoire toutes les images décodées.
+    // Sans ça, une série d'envois garde en mémoire toutes les images décodées
+    // et toutes leurs toiles. `close` une seconde fois ne fait rien.
     image.close();
+    if (base) liberer(base);
   }
+}
+
+/**
+ * `encoderImage`, avec une seconde chance si le navigateur manque de mémoire.
+ *
+ * La mémoire des toiles est rendue à la fin de chaque photo, mais Safari peut
+ * encore être plein d'autre chose — l'onglet ouvert depuis le matin, une photo
+ * énorme juste avant. On lui laisse un instant pour faire le ménage, puis on
+ * recommence une fois. Une image illisible, elle, ne le deviendra pas plus :
+ * elle échoue tout de suite.
+ */
+export async function encoderImageAvecRelance(
+  fichier: File,
+  largeurs: readonly number[],
+): Promise<ImageEncodee> {
+  try {
+    return await encoderImage(fichier, largeurs);
+  } catch (erreur) {
+    if (erreur instanceof ImageIllisible) throw erreur;
+    await new Promise((resoudre) => setTimeout(resoudre, 800));
+    return encoderImage(fichier, largeurs);
+  }
+}
+
+/**
+ * La raison d'un échec, dite à Kevin.
+ *
+ * « Préparation impossible » ne disait rien de ce qui s'était passé, et une
+ * mémoire pleine passait pour une image illisible : on ne savait ni quoi lui
+ * conseiller, ni quoi corriger. Le message d'origine suit, entre parenthèses,
+ * pour qui devra réparer.
+ */
+export function raisonDEchec(erreur: unknown): string {
+  if (erreur instanceof ImageIllisible) return 'image illisible — JPEG, PNG, WebP ou AVIF';
+  if (erreur instanceof MemoireSaturee) {
+    return 'mémoire du navigateur pleine — rechargez la page, puis renvoyez cette photo';
+  }
+  const detail = erreur instanceof Error ? erreur.message : String(erreur);
+  return `préparation impossible dans le navigateur (${detail.slice(0, 120)})`;
 }
