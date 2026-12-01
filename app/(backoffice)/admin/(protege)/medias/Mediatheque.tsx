@@ -3,7 +3,7 @@
 import type React from 'react';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useFormStatus } from 'react-dom';
-import { encoderImage, ImageIllisible } from '@/lib/encoder-images';
+import { encoderImageAvecRelance, raisonDEchec } from '@/lib/encoder-images';
 import { LARGEURS } from '@/lib/largeurs-medias';
 import { urlMedia, type Dossier, type Media } from '@/lib/modeles';
 import {
@@ -131,13 +131,9 @@ export function Mediatheque({
     demarrer(async () => {
       let image;
       try {
-        image = await encoderImage(fichier, LARGEURS);
+        image = await encoderImageAvecRelance(fichier, LARGEURS);
       } catch (erreur) {
-        setMessage(
-          erreur instanceof ImageIllisible
-            ? 'Ce fichier n’est pas une image lisible : JPEG, PNG, WebP ou AVIF.'
-            : 'La photo n’a pas pu être préparée dans le navigateur.',
-        );
+        setMessage(`Photo non remplacée : ${raisonDEchec(erreur)}.`);
         return;
       }
       const donnees = new FormData();
@@ -1128,15 +1124,11 @@ function FormulaireEnvoi({
 
       let image;
       try {
-        image = await encoderImage(fichier, LARGEURS);
+        // Une relance si le navigateur manque de mémoire (voir
+        // `encoderImageAvecRelance`), et la vraie raison sinon.
+        image = await encoderImageAvecRelance(fichier, LARGEURS);
       } catch (erreur) {
-        echecs.push({
-          nom: fichier.name,
-          raison:
-            erreur instanceof ImageIllisible
-              ? 'image illisible — JPEG, PNG, WebP ou AVIF'
-              : 'préparation impossible dans le navigateur',
-        });
+        echecs.push({ nom: fichier.name, raison: raisonDEchec(erreur) });
         continue;
       }
 
