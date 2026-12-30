@@ -5,6 +5,7 @@ import { mediasParIds } from '@/lib/medias';
 import { cheminsPublies, idsImages, pagePublieeParChemin, type Section } from '@/lib/pages';
 import { enTexteNu } from '@/lib/texteRiche';
 import { lireEntreprise } from '@/lib/entreprise';
+import { avisGoogleActifs } from '@/lib/integrations';
 import { DonneesStructurees, schemaFaq, schemaFilAriane } from '@/lib/schema';
 import { METADONNEES_INDISPONIBLE, SiteIndisponible } from '@/components/SiteIndisponible';
 
@@ -71,9 +72,10 @@ export default async function PageEditee({ params }: Params) {
   if (!page) notFound();
 
   // Toutes les images de la page en une seule requête, plutôt qu'une par image.
-  const [medias, entreprise] = await Promise.all([
+  const [medias, entreprise, avisGoogle] = await Promise.all([
     mediasParIds(idsImages(page.sections)),
     lireEntreprise(),
+    avisGoogleActifs(),
   ]);
 
   // Une page qui pose des questions fréquentes les déclare aussi à Google,
@@ -92,7 +94,12 @@ export default async function PageEditee({ params }: Params) {
         )}
       />
       {questions.length ? <DonneesStructurees data={schemaFaq(questions)} /> : null}
-      <RenduSections sections={page.sections} medias={medias} entreprise={entreprise} />
+      <RenduSections
+        sections={page.sections}
+        medias={medias}
+        entreprise={entreprise}
+        avisGoogle={avisGoogle}
+      />
     </>
   );
 }

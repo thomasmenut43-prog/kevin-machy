@@ -9,6 +9,7 @@ import {
   connecterGoogle,
   deconnecterGoogle,
   lireIntegrations,
+  verifierGoogle,
 } from '@/lib/integrations';
 import {
   ecrireSmtp,
@@ -222,14 +223,22 @@ export async function actionIntegrations() {
 export async function actionConnecterGoogle(placeId: string, cle: string) {
   await exigerAdministrateur();
   const r = await connecterGoogle(placeId, cle);
-  revalidatePath('/admin');
+  // Les pages publiques savent, à leur construction, s'il y a une fiche à
+  // interroger : elles se refont toutes, sans quoi rien ne changerait à l'écran
+  // avant le lendemain.
+  if (!r.erreur) revalidatePath('/', 'layout');
   return r;
+}
+
+export async function actionVerifierGoogle() {
+  await exigerAdministrateur();
+  return verifierGoogle();
 }
 
 export async function actionDeconnecterGoogle() {
   await exigerAdministrateur();
   await deconnecterGoogle();
-  revalidatePath('/admin');
+  revalidatePath('/', 'layout');
   return {};
 }
 

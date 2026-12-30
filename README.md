@@ -85,6 +85,13 @@ serveur, ni identifiants, ni adresse. Trois points valent d'être connus.
   piège invisible, un délai minimal avant envoi, et une limite par adresse IP. Le compteur vit en
   mémoire : il faudra le déplacer en base le jour où le site tournera sur plusieurs machines.
 
+### Avis Google
+
+Connectés dans Paramètres → Intégrations, les avis de la fiche Google remplacent les avis saisis
+à la main. **Ils sont lus en direct et jamais enregistrés** : les conditions de Google
+l'interdisent. Ne pas les mettre en cache, même « juste une heure ». La mise en route, le coût et
+les limites sont dans [`docs/avis-google.md`](docs/avis-google.md).
+
 ### Migrations
 
 Un fichier SQL par étape dans `migrations/`, joué une fois, dans une transaction. Le nom du

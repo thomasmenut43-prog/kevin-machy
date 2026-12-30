@@ -139,6 +139,37 @@ export function telephoneUri(telephone: string) {
   return `tel:${chiffres}`;
 }
 
+// ————————————————————————————— Avis Google —————————————————————————————
+
+/** Un avis tel que Google le transmet. Il s'affiche, il ne s'enregistre jamais. */
+export type AvisGoogle = {
+  auteur: string;
+  /** Le profil public de l'auteur sur Google Maps. */
+  profil: string | null;
+  /** La photo de l'auteur, en `data:` — voir `portrait()` dans lib/avis-google.ts. */
+  photo: string | null;
+  /** De 1 à 5. */
+  note: number;
+  /** Vide quand le client n'a laissé que des étoiles. */
+  texte: string;
+  langue: string | null;
+  /** Date de publication, au format ISO. */
+  publieLe: string | null;
+  /** Le mois de la prestation, `2026-03`, quand le client l'a indiqué. */
+  visite: string | null;
+  lien: string | null;
+};
+
+export type FicheGoogle = {
+  nom: string;
+  /** La note moyenne, sur 5. */
+  note: number | null;
+  /** Le nombre d'avis sur la fiche — pas celui des avis transmis, plafonné à cinq. */
+  total: number;
+  lien: string | null;
+  avis: AvisGoogle[];
+};
+
 // ——————————————————————————————— Pages ———————————————————————————————
 
 /** Une section enregistrée : son type, et les valeurs de ses champs. */

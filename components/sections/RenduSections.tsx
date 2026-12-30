@@ -8,6 +8,7 @@ import { SimulateurIris } from '@/components/SimulateurIris';
 import { BarreIris } from '@/components/BarreIris';
 import { styleApparence, styleSection, type Apparence, type ReglagesSection } from '@/lib/apparence';
 import type { Entreprise, Media, Section } from '@/lib/modeles';
+import { AvisGoogle } from './AvisGoogle';
 import { Boutons } from './Boutons';
 import { cleCadrage, cleFormat, positionCss, ratioFormat } from '@/lib/cadrage';
 import { Image, ImagePleinEcran, type MediaPlace } from './Image';
@@ -23,17 +24,25 @@ import p from '@/styles/pages.module.css';
  */
 
 type Valeurs = Record<string, any>;
-type Contexte = { medias: Map<number, Media>; premiere: boolean; entreprise: Entreprise };
+type Contexte = {
+  medias: Map<number, Media>;
+  premiere: boolean;
+  entreprise: Entreprise;
+  avisGoogle: boolean;
+};
 
 export function RenduSections({
   sections,
   medias,
   entreprise,
+  avisGoogle = false,
 }: {
   sections: Section[];
   medias: Map<number, Media>;
   /** Les coordonnées et les liens réglés dans Paramètres → Mon entreprise. */
   entreprise: Entreprise;
+  /** Une fiche Google est branchée : les sections d'avis vont la chercher. */
+  avisGoogle?: boolean;
 }) {
   const reglagesDe = (section: Section) =>
     (section.valeurs?.reglages ?? undefined) as ReglagesSection | undefined;
@@ -57,7 +66,7 @@ export function RenduSections({
           type={section.type}
           reglages={reglagesDe(section)}
         >
-          <Contenu section={section} ctx={{ medias, premiere: i === 0, entreprise }} />
+          <Contenu section={section} ctx={{ medias, premiere: i === 0, entreprise, avisGoogle }} />
         </Enveloppe>
       ))}
 
@@ -800,10 +809,9 @@ function Contenu({ section, ctx }: { section: Section; ctx: Contexte }) {
       );
 
     // ————————————————————————————— Preuve ———————————————————————————
-    case 'avis':
-      return (
-        <div className="wrap">
-          <Entete champ={v.entete} />
+    case 'avis': {
+      const saisis = (
+        <>
           <div className={s.avis}>
             {((v.avis ?? []) as Valeurs[]).map((a, i) => (
               <Reveal key={i} retard={(i % 3) * 100}>
@@ -818,8 +826,19 @@ function Contenu({ section, ctx }: { section: Section; ctx: Contexte }) {
             ))}
           </div>
           <LienFleche lien={v.lien} />
+        </>
+      );
+
+      return (
+        <div className="wrap">
+          <Entete champ={v.entete} />
+          {/* Les avis saisis partent toujours avec la page. Ils tiennent la
+              place tant que Google n'a pas répondu, et la gardent s'il ne
+              répond pas. */}
+          {ctx.avisGoogle && v.google !== false ? <AvisGoogle>{saisis}</AvisGoogle> : saisis}
         </div>
       );
+    }
 
     case 'faq':
       return (

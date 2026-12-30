@@ -143,6 +143,108 @@
   padding-top: clamp(18px, 2vw, 26px);
 }
 
+/* Les avis de la fiche Google — voir AvisGoogle.tsx. */
+.avisGoogle {
+  display: grid;
+  gap: clamp(28px, 3.4vw, 52px);
+}
+
+/* Google en transmet cinq. Avec les colonnes étroites des avis saisis, ils se
+   rangeaient quatre et un ; plus larges, ils tiennent en trois et deux. */
+.avisGoogle .avis {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+}
+
+.avisBilan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35em 0.7em;
+  font-size: var(--t-petit);
+  color: var(--encre-2);
+}
+
+/* Couleur, taille et insécabilité fixées par la charte de Google : blanc sur
+   fond sombre, entre 12 et 16 pixels, jamais sur deux lignes. */
+.googleMaps {
+  color: #fff;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  margin-left: -0.35em;
+}
+
+.etoiles {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.etoiles svg {
+  width: 15px;
+  height: 15px;
+  fill: var(--encre-4);
+}
+
+.etoiles svg[data-pleine] {
+  fill: var(--cuivre);
+}
+
+/* Un client qui passe à la ligne l'a voulu. */
+.avisTexte {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.avisAuteur {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.avisAuteur img,
+.avisInitiale {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+.avisInitiale {
+  display: grid;
+  place-items: center;
+  background: var(--encre-4);
+}
+
+.avisAuteur a,
+.avisPied p a {
+  text-decoration: underline;
+  text-decoration-color: var(--encre-4);
+  text-underline-offset: 0.25em;
+}
+
+.avisAuteur a:hover,
+.avisPied p a:hover {
+  text-decoration-color: var(--cuivre);
+}
+
+.avisDate {
+  display: block;
+  font-size: var(--t-petit);
+  color: var(--encre-2);
+}
+
+.avisPied {
+  display: grid;
+  justify-items: start;
+  gap: 22px;
+}
+
+.avisPied p {
+  max-width: var(--mesure);
+  font-size: var(--t-petit);
+  line-height: 1.6;
+  color: var(--encre-2);
+}
+
 .source {
   font-size: var(--t-petit);
   letter-spacing: 0.1em;

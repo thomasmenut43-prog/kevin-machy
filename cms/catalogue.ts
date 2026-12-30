@@ -554,10 +554,18 @@ export const CATALOGUE: Bloc[] = [
     champs: [
       entete(),
       {
+        type: 'booleen',
+        nom: 'google',
+        libelle: 'Afficher les avis de la fiche Google',
+        defaut: true,
+        aide: 'Une fois la fiche connectée dans Paramètres → Intégrations, ses avis prennent la place de ceux saisis ci-dessous.',
+      },
+      {
         type: 'liste',
         nom: 'avis',
-        libelle: 'Avis',
+        libelle: 'Avis saisis à la main',
         libelleItem: 'Avis',
+        aide: 'Affichés quand la fiche Google n’est pas connectée, ou ne répond pas.',
         champs: [
           { type: 'texte', nom: 'texte', libelle: 'Texte', multiligne: true, requis: true },
           { type: 'texte', nom: 'auteur', libelle: 'Auteur', requis: true, moitie: true },

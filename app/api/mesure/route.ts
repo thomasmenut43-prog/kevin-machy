@@ -4,19 +4,9 @@ import {
   enregistrerEvenement,
   enregistrerVisite,
   estMobile,
+  estRobot,
   sourceDepuis,
 } from '@/lib/audience';
-
-/*
- * Les robots qui exécutent du JavaScript.
- *
- * Les autres ne déclenchent pas cette route : elle n'est appelée que depuis le
- * navigateur. Restent les navigateurs pilotés — Playwright, Puppeteer — et les
- * quelques moissonneurs qui rendent les pages. Ils se déclarent, et c'est la
- * seule chose qu'on ait sur eux.
- */
-const ROBOT =
-  /bot|crawler|spider|crawling|headless|playwright|puppeteer|phantom|slurp|curl|wget|lighthouse|pagespeed|preview|monitor|uptime|scrapy/i;
 
 /**
  * Point de collecte de la mesure d'audience.
@@ -64,7 +54,7 @@ export async function POST(requete: Request) {
     if (entetes.get('cookie')?.includes('km_session=')) {
       return new Response(null, { status: 204 });
     }
-    if (ROBOT.test(navigateur)) {
+    if (estRobot(navigateur)) {
       return new Response(null, { status: 204 });
     }
 

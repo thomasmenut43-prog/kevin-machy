@@ -41,6 +41,19 @@ export function sourceDepuis(referent: string | null, hote: string | null) {
 
 export const estMobile = (navigateur: string) => /Mobi|Android|iPhone|iPad/i.test(navigateur);
 
+/**
+ * Les robots qui exécutent du JavaScript.
+ *
+ * Les autres n'atteignent pas les guichets du site : ils ne sont appelés que
+ * depuis le navigateur. Restent les navigateurs pilotés — Playwright,
+ * Puppeteer — et les quelques moissonneurs qui rendent les pages. Ils se
+ * déclarent, et c'est la seule chose qu'on ait sur eux.
+ */
+export const estRobot = (navigateur: string) =>
+  /bot|crawler|spider|crawling|headless|playwright|puppeteer|phantom|slurp|curl|wget|lighthouse|pagespeed|preview|monitor|uptime|scrapy/i.test(
+    navigateur,
+  );
+
 export async function enregistrerVisite(v: {
   chemin: string;
   visiteur: string;

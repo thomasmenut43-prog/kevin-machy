@@ -5,6 +5,7 @@ import { mediasParIds } from '@/lib/medias';
 import { idsImages, pagePublieeParChemin } from '@/lib/pages';
 import { enTexteNu } from '@/lib/texteRiche';
 import { lireEntreprise } from '@/lib/entreprise';
+import { avisGoogleActifs } from '@/lib/integrations';
 import { METADONNEES_INDISPONIBLE, SiteIndisponible } from '@/components/SiteIndisponible';
 
 /**
@@ -92,11 +93,19 @@ export default async function Accueil() {
   const page = await pagePublieeParChemin('').catch(() => null);
   if (!page) return <SiteIndisponible />;
 
-  const [medias, entreprise] = await Promise.all([
+  const [medias, entreprise, avisGoogle] = await Promise.all([
     mediasParIds(idsImages(page.sections)),
     lireEntreprise(),
+    avisGoogleActifs(),
   ]);
-  return <RenduSections sections={page.sections} medias={medias} entreprise={entreprise} />;
+  return (
+    <RenduSections
+      sections={page.sections}
+      medias={medias}
+      entreprise={entreprise}
+      avisGoogle={avisGoogle}
+    />
+  );
 }
 
 function premierChapo(page: { sections: { valeurs: Record<string, unknown> }[] }) {

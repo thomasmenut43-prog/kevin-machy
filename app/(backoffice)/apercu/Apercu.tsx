@@ -27,9 +27,11 @@ import type { Entreprise, Media, Navigation, PiedDePage, Section } from '@/lib/m
 export function Apercu({
   entreprise,
   pied: piedInitial,
+  avisGoogle,
 }: {
   entreprise: Entreprise;
   pied: PiedDePage;
+  avisGoogle: boolean;
 }) {
   const [sections, setSections] = useState<Section[]>([]);
   const [medias, setMedias] = useState<Media[]>([]);
@@ -85,7 +87,12 @@ export function Apercu({
       />
       <main id="contenu">
         {sections.length ? (
-          <RenduSections sections={sections} medias={parId} entreprise={entreprise} />
+          <RenduSections
+            sections={sections}
+            medias={parId}
+            entreprise={entreprise}
+            avisGoogle={avisGoogle}
+          />
         ) : (
           <section className="wrap section">
             <p className="corps" style={{ color: 'var(--encre-3)' }}>
